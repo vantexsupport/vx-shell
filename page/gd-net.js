@@ -5,6 +5,9 @@ const DB = "gdweb-net",
     /\/(getGJLevels21|getGJGauntlets21|getGJMapPacks21|getGJDailyLevel|downloadGJLevel22|getGJSongInfo|getGJLevelLists|getGJUserInfo20|getGJScores20|getGJComments21|getGJCommentHistory|getGJLevelScores211|getGJLevelScoresPlat|getCustomContentURL|getGJTopArtists|getGJRewards|getGJChallenges|getGJSecretReward|getGJUsers20|getAccountURL)\.php$/i,
   STABLE = /\/(getGJGauntlets21|getGJMapPacks21|getCustomContentURL|getGJTopArtists)\.php$/i,
   FRESH = /\/getGJDailyLevel\.php$/i,
+  LISTY = /\/(getGJLevels21|getGJLevelLists|getGJScores20|getGJComments21|getGJCommentHistory|getGJLevelScores211|getGJLevelScoresPlat|getGJUserInfo20)\.php$/i,
+  DLOAD = /\/downloadGJLevel22\.php$/i,
+  shown = new Map(),
   VOLATILE = /^(udid|uuid|gjp|gjp2|chk|rs|accountID|secret|binaryVersion|gameVersion|dvs)$/i,
   keyOf = (url, body) => {
     const u = url.replace(/^https?:\/\/(www\.)?/i, ""),
@@ -470,12 +473,14 @@ export async function installNet({ relays = [], log = () => {}, async: asyncMode
     },
     keyFor = (req) => (req.method !== "HEAD" && CACHEABLE.test(req.url) ? keyOf(req.url, req.body) : null),
     quick = (req, k, refresh) => {
-      if (k && (STABLE.test(req.url) || FRESH.test(req.url))) {
-        const hit = mem.get(k);
-        if (hit && Date.now() - hit.t < (FRESH.test(req.url) ? 60 : 30) * 6e4)
-          return (refresh(), { status: 200, body: new Uint8Array(hit.body), headers: "" });
-      }
-      return null;
+      if (!k) return null;
+      const fixed = STABLE.test(req.url) || FRESH.test(req.url),
+        mins = FRESH.test(req.url) || DLOAD.test(req.url) ? 60 : STABLE.test(req.url) ? 30 : LISTY.test(req.url) ? 10 : 0;
+      if (!mins) return null;
+      const hit = mem.get(k), now = Date.now();
+      if (!hit || now - hit.t >= mins * 6e4) return null;
+      if (!fixed && now - (shown.get(k) || 0) < 3e4) return null;
+      return (shown.set(k, now), refresh(), { status: 200, body: new Uint8Array(hit.body), headers: "" });
     },
     accept = (req, k, r, res) => {
       r.fails = 0;
