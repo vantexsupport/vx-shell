@@ -1190,7 +1190,7 @@ const PWA = (G.pwa = { evt: null, ready: null });
         dlLast = { t: now, b: fresh };
         const mb = (x) => Math.max(0, Math.round(x / 1048576));
         if (!modText && !packDone) {
-          if (fresh > 1048576) {
+          if (fresh > 1048576 && !(dlRate > 52428800)) {
             setStep("Downloading game files");
             sub.textContent = mb(d.loaded) + " of " + mb(d.total) + " MB" + (dlRate > 65536 ? " · " + (dlRate / 1048576).toFixed(1) + " MB/s · " + timeLeft((d.total - d.loaded) / dlRate) : "");
           } else {
