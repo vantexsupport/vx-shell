@@ -690,7 +690,9 @@ const PWA = (G.pwa = { evt: null, ready: null });
       }, 2e3);
   }
   const geodeOptional = !!window.__gdSite?.geodeOptional;
-  let geodeOn = !geodeOptional;
+  let geodeOn = !geodeOptional,
+    geode91 = !1,
+    geodeMode = "1";
   const askGeode = (current, warn) =>
     new Promise((resolve) => {
       const box = document.createElement("div");
@@ -709,15 +711,15 @@ const PWA = (G.pwa = { evt: null, ready: null });
         (note.style.cssText = "font-size:13px;color:#bbb;margin:-6px 0 10px"));
       const keep = document.createElement("input");
       keep.type = "checkbox";
-      const choose = (on) => {
+      const choose = (val) => {
           try {
-            (localStorage.setItem("gdGeode", on ? "1" : "0"), keep.checked && localStorage.setItem("gdGeodeAsk", "0"));
+            (localStorage.setItem("gdGeode", val), keep.checked && localStorage.setItem("gdGeodeAsk", "0"));
           } catch {}
-          (box.remove(), resolve(on));
+          (box.remove(), resolve(val));
         },
-        option = (label, sub, on) => {
+        option = (label, sub, val) => {
           const b = document.createElement("button");
-          b.style.cssText = `display:block;width:100%;margin:8px 0;padding:10px 12px;border:2px solid ${on === current ? "#fff" : "#333"};border-radius:8px;background:#0d0d0d;color:#fff;font:inherit;cursor:pointer;text-align:left`;
+          b.style.cssText = `display:block;width:100%;margin:8px 0;padding:10px 12px;border:2px solid ${val === current ? "#fff" : "#333"};border-radius:8px;background:#0d0d0d;color:#fff;font:inherit;cursor:pointer;text-align:left`;
           const l = document.createElement("div");
           ((l.textContent = label), (l.style.fontWeight = "600"));
           const s = document.createElement("div");
@@ -725,7 +727,7 @@ const PWA = (G.pwa = { evt: null, ready: null });
             (s.textContent = sub),
             (s.style.cssText = "font-size:12px;opacity:.75;margin-top:2px"),
             b.append(l, s),
-            (b.onclick = () => choose(on)),
+            (b.onclick = () => choose(val)),
             b
           );
         },
@@ -741,15 +743,24 @@ const PWA = (G.pwa = { evt: null, ready: null });
             window.__gdSite?.plain?.version
               ? `Newest version (${window.__gdSite.plain.version}), loads fastest, best for Chromebooks`
               : "Loads fastest, best for Chromebooks",
-            !1,
+            "0",
           ),
           option(
             "Geode mods (experimental)",
             window.__gdSite?.plain?.version
               ? `Play with Geode mods on version ${window.__gdSite.version ?? "2.2081"}; slower to load, uses more memory`
               : "Play with Geode mods; slower to load, uses more memory",
-            !0,
+            "1",
           ),
+          ...(window.__gdSite?.geode91
+            ? [
+                option(
+                  "Geode 6.1 on 2.2091 (beta)",
+                  `Play with Geode 6 mods on version ${window.__gdSite.geode91.version ?? "2.2091"}; newest, fewer mods have a build for it yet, slower to load, uses more memory`,
+                  "91",
+                ),
+              ]
+            : []),
           row,
         ),
         box.appendChild(card),
@@ -767,17 +778,19 @@ const PWA = (G.pwa = { evt: null, ready: null });
         sessionStorage.removeItem("gdGeodeSkipAsk"),
         (crashed = !!localStorage.getItem("gdGeodeBoot")));
     } catch {}
-    ((geodeOn = f === null ? /geode/i.test(location.hostname) : f === "1"),
+    ((geodeMode = f === null ? (/geode/i.test(location.hostname) ? "1" : "0") : f === "1" || f === "91" ? f : "0"),
+      (geode91 = geodeMode === "91"),
+      (geodeOn = geodeMode !== "0"),
       (crashed &&= geodeOn),
       (crashed || (ask2 && !skip)) &&
         qs.get("ui") !== "0" &&
         !qs.get("geode") &&
-        (geodeOn = await askGeode(crashed ? !1 : geodeOn, crashed)));
+        ((geodeMode = await askGeode(crashed ? "0" : geodeMode, crashed)), (geode91 = geodeMode === "91"), (geodeOn = geodeMode !== "0")));
     try {
       geodeOn ? localStorage.setItem("gdGeodeBoot", String(Date.now())) : localStorage.removeItem("gdGeodeBoot");
     } catch {}
   }
-  G.geodeOn = geodeOn;
+  (G.geodeOn = geodeOn), (G.geode91 = geode91);
   window.__tdModeChosen = !0;
   let fastOn = !1;
   try {
@@ -962,9 +975,18 @@ const PWA = (G.pwa = { evt: null, ready: null });
       (u.searchParams.delete("quality"), G.saveThenReload(u.href));
     })),
       geodeOptional &&
-        btn(geodeOn ? "Geode mods (experimental): ON" : "Geode mods (experimental): OFF", () => {
+        btn(geodeOn ? (geode91 ? "Geode mods (experimental): Geode 6.1 beta" : "Geode mods (experimental): ON") : "Geode mods (experimental): OFF", () => {
           try {
             localStorage.setItem("gdGeode", geodeOn ? "0" : "1");
+          } catch {}
+          G.saveThenReload();
+        }),
+      geodeOptional &&
+        geodeOn &&
+        window.__gdSite?.geode91 &&
+        btn(geode91 ? "Geode version: 2.2091 beta (Geode 6.1)" : "Geode version: 2.2081 (Geode 5.11.2)", () => {
+          try {
+            localStorage.setItem("gdGeode", geode91 ? "1" : "91");
           } catch {}
           G.saveThenReload();
         }),
@@ -1436,6 +1458,15 @@ const PWA = (G.pwa = { evt: null, ready: null });
     (params.manifest = qs.get("manifest") ?? plainCfg.manifest ?? params.manifest),
     qs.get("addr") ? (params.addr = qs.get("addr")) : plainCfg.addr ? (params.addr = plainCfg.addr) : delete params.addr,
     (params.gdver = plainCfg.version));
+  const g91Cfg = geodeOn && qs.get("g91") !== "0" && (geode91 || qs.get("g91") === "1") ? window.__gdSite?.geode91 : null;
+  g91Cfg &&
+    ((params.wasm = qs.get("wasm") ?? g91Cfg.wasm),
+    (params.manifest = qs.get("manifest") ?? g91Cfg.manifest ?? params.manifest),
+    qs.get("addr") ? (params.addr = qs.get("addr")) : g91Cfg.addr ? (params.addr = g91Cfg.addr) : delete params.addr,
+    g91Cfg.geode && !(qs.get("geode") && qs.get("geode") !== "0" && qs.get("geode") !== "1") && (params.geode = g91Cfg.geode),
+    "sidemods" in g91Cfg && !qs.get("sidemods") && (g91Cfg.sidemods ? (params.sidemods = g91Cfg.sidemods) : delete params.sidemods),
+    g91Cfg.loader && (params.geodever = g91Cfg.loader),
+    (params.gdver = g91Cfg.version));
   ((params.gdver ??= window.__gdSite?.version ?? "2.2081"), (G.gdver = params.gdver));
   try {
     localStorage.getItem("gdModUpdate") === "0" && (params.modupdate = "0");

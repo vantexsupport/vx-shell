@@ -324,6 +324,7 @@ export function installVfs(sh, so, opts = {}) {
     ovKids = new Map(),
     dirRefs = new Map(),
     rawToKey = (raw) => {
+      if (typeof opts.overlayUnkey == "function" && (raw = opts.overlayUnkey(String(raw))) == null) return null;
       const pp = parse(String(raw).replace(/\//g, "\\"), !0);
       return pp.err || pp.device || !pp.parts.length ? null : pp.key;
     },
@@ -851,7 +852,19 @@ export function installVfs(sh, so, opts = {}) {
       const rel = roRel(k);
       return rel !== null && roGet(rel) ? !0 : !isStrict(k) && !!legacy(disp ?? k);
     },
+    keepParent = (k, disp) => {
+      let d = String(disp ?? ""),
+        kept = 0;
+      for (let p = parentOf(k); p && !created.has(p) && dirRefs.get(p) === 1; p = parentOf(p)) {
+        d = d.replace(/[\\/]+$/, "").replace(/[\\/][^\\/]*$/, "");
+        const n = stat(p, null, !0);
+        if (!n || n.kind !== "implicit") break;
+        (createdAdd(p, d || p), kept++);
+      }
+      kept && metaSoon();
+    },
     removeFileK = (k, disp) => {
+      keepParent(k, disp);
       const ino = inodes.get(k);
       ino && (ino.refs > 0 && !ino.buf && own(ino), (ino.gone = !0), inodes.delete(k));
       const raw = ovFiles.get(k);
@@ -1065,7 +1078,8 @@ export function installVfs(sh, so, opts = {}) {
         draw = ovFiles.get(dpp.key) ?? ovKey(dpp.display);
       (ovPut(draw, bytes), persist(draw, bytes));
       const sraw = ovFiles.get(s.key);
-      (sraw !== void 0 && (ovDrop(sraw), unpersist(sraw)), roHas(s.key, sdisp) && tomb.add(s.key), info.delete(s.key));
+      (keepParent(s.key, sdisp),
+        sraw !== void 0 && (ovDrop(sraw), unpersist(sraw)), roHas(s.key, sdisp) && tomb.add(s.key), info.delete(s.key));
       const m = { n: dpp.parts[dpp.parts.length - 1], c: t.c, w: t.w, a: t.a };
       (at != null && (m.at = at), info.set(dpp.key, m));
       const ino = inodes.get(s.key);

@@ -10,8 +10,15 @@ export function resolveFile(p) {
   if (!hostFS) throw new Error("gles1: no HostFS installed - call setHostFS() before the guest opens files");
   return hostFS.resolve(p);
 }
+let ovRemap = null;
+export function setOverlayRemap(f) {
+  ovRemap = typeof f == "function" ? f : null;
+}
 export const fileOverlay = new Map(),
-  overlayKey = (p) => p.replace(/\\/g, "/").replace(/\/+/g, "/").toLowerCase();
+  overlayKey = (p) => {
+    const k = p.replace(/\\/g, "/").replace(/\/+/g, "/").toLowerCase();
+    return ovRemap ? ovRemap(k) : k;
+  };
 export function fakeSidSubAuthorities() {
   const seedStr =
       String(

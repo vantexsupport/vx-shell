@@ -138,17 +138,69 @@ export function undname(dec) {
 import { installVfs } from "./gd-vfs.js";
 import { installWinsock } from "./gd-winsock.js";
 import { geodeModInfo } from "./gd-zip.js";
-const SITE_LOADER = [5, 11, 2],
-  loaderFits = (g) => {
-    const m = /^v?(\d+)\.(\d+)\.(\d+)/.exec(String(g));
-    if (!m) return !0;
-    const v = [+m[1], +m[2], +m[3]];
-    if (v[0] !== SITE_LOADER[0]) return !1;
-    for (let i = 1; i < 3; i++) if (v[i] !== SITE_LOADER[i]) return v[i] < SITE_LOADER[i];
-    return !0;
+export const GEODE_PROFILES = {
+  "2.2081": {
+    gd: "2.2081",
+    loader: [5, 11, 2],
+    minorRule: !1,
+    mainMods: ["geode.node-ids", "legowiifun.cheat_api", "dankmeme.globed2"],
+    defaultMods: ["hjfod.gdshare", "hjfod.gmd-api", "geode.custom-keybinds"],
+    defaultModsDir: "./defaultmods/",
+    defaultModsMark: "C:/GD/gdweb/defaultmods.json",
+    geodeStore: null,
+  },
+  "2.2091": {
+    gd: "2.2091",
+    loader: [6, 1, 0],
+    minorRule: !0,
+    mainMods: ["geode.node-ids", "legowiifun.cheat_api"],
+    defaultMods: [],
+    defaultModsDir: "./defaultmods91/",
+    defaultModsMark: "C:/GD/gdweb/defaultmods91.json",
+    geodeStore: "c:/gd/geode6",
+  },
+};
+let PROFILE = GEODE_PROFILES["2.2081"];
+export const MAIN_MODS = new Set(PROFILE.mainMods);
+export const geodeProfile = () => PROFILE;
+export function setGeodeProfile(gd, loader = null) {
+  PROFILE = GEODE_PROFILES[gd] ?? GEODE_PROFILES["2.2081"];
+  const lv = loader ? String(loader).split(".").map(Number) : null;
+  lv && lv.length === 3 && lv.every((x) => Number.isInteger(x)) && lv.join(".") !== PROFILE.loader.join(".") && (PROFILE = { ...PROFILE, loader: lv });
+  MAIN_MODS.clear();
+  for (const id of PROFILE.mainMods) MAIN_MODS.add(id);
+  return PROFILE;
+}
+export const loaderFits = (g, p = PROFILE) => {
+  const m = /^v?(\d+)\.(\d+)\.(\d+)/.exec(String(g));
+  if (!m) return !0;
+  const v = [+m[1], +m[2], +m[3]],
+    L = p.loader;
+  if (v[0] !== L[0]) return !1;
+  if (p.minorRule) return v[1] <= L[1];
+  for (let i = 1; i < 3; i++) if (v[i] !== L[i]) return v[i] < L[i];
+  return !0;
+};
+export function geodeStoreKeys(store) {
+  if (!store) return null;
+  const from = "c:/gd/geode",
+    to = String(store).toLowerCase().replace(/\/+$/, "");
+  return {
+    remap: (k) => (k === from || k.startsWith(from + "/") ? to + k.slice(from.length) : k),
+    unkey: (raw) =>
+      raw === to || raw.startsWith(to + "/")
+        ? from + raw.slice(to.length)
+        : raw === from || raw.startsWith(from + "/")
+          ? null
+          : raw,
   };
+}
+const modsPrefix = (ovKey) => {
+    const k = ovKey ? ovKey("C:/GD/geode/mods/x.geode") : "c:/gd/geode/mods/x.geode";
+    return k.slice(0, k.length - 7);
+  },
+  SITE_LOADER_TEXT = () => PROFILE.loader.join(".");
 import { createCxxEh } from "./gd-cxxeh.js";
-export const MAIN_MODS = new Set(["geode.node-ids", "legowiifun.cheat_api", "dankmeme.globed2"]);
 export async function prepareUserMods({
   sideIndex,
   fileOverlay,
@@ -157,18 +209,20 @@ export async function prepareUserMods({
   builder,
   updater = null,
   background = null,
+  overlayKey = null,
 }) {
   if (!sideIndex?.mods) return [];
   const results = [],
-    wanted = [];
+    wanted = [],
+    pre = modsPrefix(overlayKey);
   for (const [key, bytes] of fileOverlay) {
-    if (!/^c:\/gd\/geode\/mods\/[^/]+\.geode$/.test(key)) continue;
+    if (typeof key != "string" || !key.startsWith(pre) || !/^[^/]+\.geode$/.test(key.slice(pre.length))) continue;
     let meta = null;
     try {
       meta = await geodeModInfo(bytes);
     } catch {}
     if (meta?.id && meta.hasDll && meta.geode && !loaderFits(meta.geode)) {
-      (log(`[mods] ${meta.id} ${meta.version}: needs Geode ${meta.geode}, this site runs ${SITE_LOADER.join(".")}; not translating it`),
+      (log(`[mods] ${meta.id} ${meta.version}: needs Geode ${meta.geode}, this site runs ${SITE_LOADER_TEXT()}; not translating it`),
         results.push({ id: meta.id, version: meta.version, name: meta.name, ok: !1, incompatible: !0 }));
       continue;
     }
@@ -222,7 +276,7 @@ export async function prepareUserMods({
   return (
     old.length && !bad.length
       ? status?.(
-          `${old.map(label).join(", ")} ${old.length > 1 ? "need" : "needs"} a different Geode version than this site runs (${SITE_LOADER.join(".")}), so ${old.length > 1 ? "they were" : "it was"} skipped. Install an older version from Geode's mod list. The rest of the game starts normally.`,
+          `${old.map(label).join(", ")} ${old.length > 1 ? "need" : "needs"} a different Geode version than this site runs (${SITE_LOADER_TEXT()}), so ${old.length > 1 ? "they were" : "it was"} skipped. Install an older version from Geode's mod list. The rest of the game starts normally.`,
           !0,
         )
       : bad.length
@@ -1105,12 +1159,14 @@ export function createGeodeRuntime({
           const m = /[\\/]geode[\\/]mods[\\/]([^\\/]+)\.geode$/i.exec(k);
           m && installed.add(m[1].toLowerCase());
         }
+        const mpre = modsPrefix(vfs.overlayKey);
         for (const k of vfs.fileOverlay?.keys?.() ?? []) {
-          const m = /^c:\/gd\/geode\/mods\/([^/]+)\.geode$/.exec(String(k));
+          const r = String(k),
+            m = r.startsWith(mpre) ? /^([^/]+)\.geode$/.exec(r.slice(mpre.length)) : null;
           m && installed.add(m[1]);
         }
         try {
-          for (const sp of ["c:/gd/geometrydash/geode/mods/geode.loader/saved.json", "c:/gd/geode/mods/geode.loader/saved.json"]) {
+          for (const sp of ["c:/gd/geometrydash/geode/mods/geode.loader/saved.json", mpre + "geode.loader/saved.json"]) {
             const sb = vfs.fileOverlay?.get?.(sp);
             if (!sb) continue;
             const sv = JSON.parse(new TextDecoder().decode(sb)),
@@ -3610,8 +3666,14 @@ export function createGeodeRuntime({
             const ret = q32(dv(), Number(so.rspGlobal?.value ?? 0n) >>> 0),
               m = u8();
             if (
-              ret === cs + 193 &&
-              ((m[cs + 187] === 255 && m[cs + 188] === 21) || (m[cs + 187] === 49 && m[cs + 188] === 192))
+              [
+                [187, 193],
+                [209, 215],
+              ].some(
+                ([at, back]) =>
+                  ret === cs + back &&
+                  ((m[cs + at] === 255 && m[cs + at + 1] === 21) || (m[cs + at] === 49 && m[cs + at + 1] === 192)),
+              )
             )
               return (
                 once(
@@ -3667,6 +3729,26 @@ export function createGeodeRuntime({
           put(CM + "fmaf", (a, b, c, d, x0, x1, x2) => rF(Math.fround(F(x0) * F(x1) + F(x2)))),
           put("api-ms-win-crt-stdio-l1-1-0.dll!putchar", (ch) => BigInt(Number(ch) & 255)),
           put("api-ms-win-crt-runtime-l1-1-0.dll!system", () => -1n),
+          put(CM + "nextafterf", (a, b, c, d, x0, x1) => {
+            const x = F(x0),
+              y = F(x1);
+            if (isNaN(x) || isNaN(y)) return rF(NaN);
+            if (x === y) return rF(y);
+            if (x === 0) return ((u32b[0] = y > 0 ? 1 : 2147483649), [0n, BigInt(u32b[0])]);
+            f32b[0] = x;
+            const u = u32b[0] + ((x < y) === (x > 0) ? 1 : -1);
+            return [0n, BigInt(u >>> 0)];
+          }),
+          put(CM + "nextafter", (a, b, c, d, x0, x1) => {
+            const x = D(x0),
+              y = D(x1);
+            if (isNaN(x) || isNaN(y)) return rD(NaN);
+            if (x === y) return rD(y);
+            if (x === 0) return [0n, y > 0 ? 1n : 0x8000000000000001n];
+            f64b[0] = x;
+            return [0n, BigInt.asUintN(64, u64b[0] + ((x < y) === (x > 0) ? 1n : -1n))];
+          }),
+          put("msvcp140.dll!_Thrd_hardware_concurrency", () => 2n),
           put("msvcp140.dll!_Cnd_register_at_thread_exit", () => 0n),
           put("msvcp140.dll!_Cnd_unregister_at_thread_exit", () => 0n),
           put(K + "GetConsoleWindow", () => 0n),

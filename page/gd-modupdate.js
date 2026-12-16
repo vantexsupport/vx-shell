@@ -1,8 +1,6 @@
 import { geodeModInfo, geodeModJson } from "./gd-zip.js";
-import { MAIN_MODS } from "./gd-geode.js";
-const GD_VERSION = "2.2081",
-  LOADER = [5, 11, 2],
-  DEFAULT_API = "https://api.geode-sdk.org",
+import { MAIN_MODS, geodeProfile, loaderFits } from "./gd-geode.js";
+const DEFAULT_API = "https://api.geode-sdk.org",
   SKIP_MS = 3 * 864e5,
   SETTLE_MS = 15e3,
   CHECK_DELAY_MS = 2e4,
@@ -17,12 +15,6 @@ const GD_VERSION = "2.2081",
   cmp = (a, b) => {
     for (let i = 0; i < 3; i++) if (a[i] !== b[i]) return a[i] < b[i] ? -1 : 1;
     return a[3] === b[3] ? 0 : a[3] === null ? 1 : b[3] === null || a[3] < b[3] ? -1 : 1;
-  },
-  loaderOk = (g) => {
-    const v = semver(g);
-    if (!v || v[0] !== LOADER[0]) return !1;
-    for (let i = 1; i < 3; i++) if (v[i] !== LOADER[i]) return v[i] < LOADER[i];
-    return !0;
   },
   satisfies = (version, spec) => {
     const m = /^(>=|<=|=|>|<|\^|~)?\s*v?(.+)$/.exec(String(spec ?? "").trim()),
@@ -87,8 +79,17 @@ export function createModUpdater({
   enabled = !0,
   test = "",
   buildWorkers = 1,
+  profile = geodeProfile(),
+  replaceMisfits = !0,
 }) {
-  const base = String(api || DEFAULT_API).replace(/\/+$/, ""),
+  const GD_VERSION = profile.gd,
+    LOADER = profile.loader,
+    loaderOk = (g) => !!semver(g) && loaderFits(g, profile),
+    modsPre = (() => {
+      const k = overlayKey(MODS_DIR + "x.geode");
+      return k.slice(0, k.length - 7);
+    })(),
+    base = String(api || DEFAULT_API).replace(/\/+$/, ""),
     forced = api && base !== DEFAULT_API ? new Set(String(test).split(",")) : new Set(),
     modKey = (id) => overlayKey(MODS_DIR + id + ".geode"),
     bakKey = (id) => overlayKey(`C:\\GD\\geode\\modupdate\\${id}.previous.geode`),
@@ -135,7 +136,9 @@ export function createModUpdater({
     listInstalled = async () => {
       const ids = new Set([...Object.keys(sideIndex?.mods ?? {}), ...MAIN_MODS]);
       for (const k of fileOverlay.keys()) {
-        const m = /^c:\/gd\/geode\/mods\/([^/]+)\.geode$/.exec(String(k));
+        const r = String(k);
+        if (!r.startsWith(modsPre)) continue;
+        const m = /^([^/]+)\.geode$/.exec(r.slice(modsPre.length));
         m && ids.add(m[1]);
       }
       const out = new Map();
@@ -360,7 +363,7 @@ export function createModUpdater({
             !cur ||
             !have ||
             !want ||
-            (cmp(want, have) <= 0 && !(cur.misfit && cmp(want, have) !== 0)) ||
+            (cmp(want, have) <= 0 && !(replaceMisfits && cur.misfit && cmp(want, have) !== 0)) ||
             s.pin ||
             s.trial ||
             (s.skip && s.skip.version === u.version && s.skip.until > Date.now())

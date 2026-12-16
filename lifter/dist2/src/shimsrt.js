@@ -995,7 +995,27 @@ export class Win32Shims {
         (e[`${dll}!_finite`] = (...a) => BigInt(Number.isFinite(f64In(a[4])) ? 1 : 0)),
         (e[`${dll}!_finitef`] = (...a) => BigInt(Number.isFinite(f32In(a[4])) ? 1 : 0)),
         (e[`${dll}!_isnan`] = (...a) => BigInt(Number.isNaN(f64In(a[4])) ? 1 : 0)),
-        (e[`${dll}!_isnanf`] = (...a) => BigInt(Number.isNaN(f32In(a[4])) ? 1 : 0)));
+        (e[`${dll}!_isnanf`] = (...a) => BigInt(Number.isNaN(f32In(a[4])) ? 1 : 0)),
+        (e[`${dll}!nextafterf`] = (...a) => {
+          const x = f32In(a[4]),
+            y = f32In(a[5]);
+          if (Number.isNaN(x) || Number.isNaN(y)) return [0n, f32Out(NaN)];
+          if (x === y) return [0n, f32Out(y)];
+          const nf = new Float32Array(1),
+            nu = new Uint32Array(nf.buffer);
+          if (x === 0) return ((nu[0] = y > 0 ? 1 : 0x80000001), [0n, f32Out(nf[0])]);
+          return ((nf[0] = x), (nu[0] += x < y === x > 0 ? 1 : -1), [0n, f32Out(nf[0])]);
+        }),
+        (e[`${dll}!nextafter`] = (...a) => {
+          const x = f64In(a[4]),
+            y = f64In(a[5]);
+          if (Number.isNaN(x) || Number.isNaN(y)) return [0n, f64Out(NaN)];
+          if (x === y) return [0n, f64Out(y)];
+          const nd = new Float64Array(1),
+            nb = new BigUint64Array(nd.buffer);
+          if (x === 0) return ((nb[0] = y > 0 ? 1n : 0x8000000000000001n), [0n, f64Out(nd[0])]);
+          return ((nd[0] = x), (nb[0] += x < y === x > 0 ? 1n : -1n), [0n, f64Out(nd[0])]);
+        }));
       const rhalf = (x) => (x < 0 ? -Math.round(-x) : Math.round(x)),
         toI = (x, bits) =>
           !Number.isFinite(x) || Math.abs(x) >= 2 ** (bits - 1)
@@ -2373,7 +2393,9 @@ export class Win32Shims {
       ((e[M + "_Cnd_signal"] = (c) => (wake(keyOf(c)), 0n)),
         (e[M + "_Cnd_broadcast"] = (c) => (wake(keyOf(c)), 0n)),
         (e[M + "_Cnd_wait"] = (c) => block(keyOf(c))),
-        (e[M + "_Cnd_timedwait"] = (c) => block(keyOf(c), 16)));
+        (e[M + "_Cnd_timedwait"] = (c) => block(keyOf(c), 16)),
+        (e[M + "_Thrd_hardware_concurrency"] = () => 2n),
+        (e[M + "_Thrd_id"] = () => BigInt(curThread ? 28672 + curThread.id : 28672)));
       const oldCreate = e["kernel32.dll!CreateThread"];
       e["kernel32.dll!CreateThread"] = (sec, stk, start, arg) => {
         if (!deferred) return oldCreate ? oldCreate(sec, stk, start, arg) : 1n;
@@ -5359,6 +5381,8 @@ r.on("error",e=>{process.stdout.write(JSON.stringify({error:String(e)}))});r.on(
       });
     }
     (put(RT + "_set_abort_behavior", () => 0n),
+      put(RT + "_set_invalid_parameter_handler", () => 0n),
+      put("vcruntime140.dll!_set_purecall_handler", () => 0n),
       put(RT + "_invalid_parameter_noinfo", () => {
         note("invparam", "[crt] _invalid_parameter_noinfo: a CRT function got an invalid argument");
       }),

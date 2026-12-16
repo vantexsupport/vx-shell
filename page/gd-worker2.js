@@ -11,6 +11,7 @@ const QFN = {
 let texSeq = 0;
 import { fileDecryptor } from "./crypt.js";
 import { setHostFS, getHostFS, FileIO, fileOverlay, overlayKey } from "../lifter/dist2/src/gles1.js";
+import * as gles1ns from "../lifter/dist2/src/gles1.js";
 import { WorkerAudioProxy } from "../lifter/dist2/src/audio-backends.js";
 import { geodeModInfo } from "./gd-zip.js";
 import { discordPipe } from "./gd-discord.js";
@@ -355,9 +356,11 @@ function idbDo(mode, fn) {
       (tx.onabort = () => rej(tx.error)));
   });
 }
-const DEFAULT_MODS = ["hjfod.gdshare", "hjfod.gmd-api", "geode.custom-keybinds"];
 async function seedDefaultMods() {
-  const mk = overlayKey("C:/GD/gdweb/defaultmods.json");
+  const prof = W2.gdProfile ?? { defaultMods: ["hjfod.gdshare", "hjfod.gmd-api", "geode.custom-keybinds"], defaultModsDir: "./defaultmods/", defaultModsMark: "C:/GD/gdweb/defaultmods.json" },
+    DEFAULT_MODS = prof.defaultMods;
+  if (!DEFAULT_MODS.length) return;
+  const mk = overlayKey(prof.defaultModsMark);
   let offered = [];
   try {
     const b = fileOverlay.get(mk);
@@ -370,7 +373,7 @@ async function seedDefaultMods() {
     const key = overlayKey(`C:/GD/geode/mods/${id}.geode`);
     if (!fileOverlay.has(key))
       try {
-        const r = await fetch(new URL(`./defaultmods/${id}.geode`, import.meta.url), {
+        const r = await fetch(new URL(`${prof.defaultModsDir}${id}.geode`, import.meta.url), {
           signal: AbortSignal.timeout(3e4),
         });
         if (!r.ok) throw new Error("HTTP " + r.status);
@@ -630,8 +633,19 @@ async function boot(p) {
   }
   let geodeRt = null;
   if (p.geode) {
-    const { createGeodeRuntime } = await import("./gd-geode.js"),
-      gm = await (await fetch(p.geode, { cache: "no-store" })).json();
+    const { createGeodeRuntime, setGeodeProfile, geodeStoreKeys } = await import("./gd-geode.js"),
+      prof = (W2.gdProfile = setGeodeProfile?.(p.gdver || "2.2081", p.geodever) ?? null),
+      sk = prof && geodeStoreKeys?.(prof.geodeStore);
+    (p.geodever && (globalThis.__gdGeodeLoader = p.geodever), p.gdver && (globalThis.__gdGeodeGd = p.gdver));
+    ((W2.geodeStoreSplit = !1),
+      sk &&
+        (typeof gles1ns.setOverlayRemap == "function"
+          ? (gles1ns.setOverlayRemap(sk.remap),
+            (W2.geodeUnkey = sk.unkey),
+            (W2.geodeStoreSplit = !0),
+            log(`[mods] Geode ${prof.loader.join(".")} files kept apart under ${prof.geodeStore}`))
+          : log("[mods] this engine cannot keep Geode files apart per version; sharing C:/GD/geode")));
+    const gm = await (await fetch(p.geode, { cache: "no-store" })).json();
     let sideIndex = null;
     if (p.sidemods)
       try {
@@ -652,7 +666,7 @@ async function boot(p) {
       (geodeRt = createGeodeRuntime({
         log,
         map: gm,
-        vfs: { fileOverlay, overlayKey, FileIO, pack: { PACK, packRead }, devServer: LOCAL_DEV },
+        vfs: { fileOverlay, overlayKey, FileIO, pack: { PACK, packRead }, devServer: LOCAL_DEV, ...(W2.geodeUnkey ? { overlayUnkey: W2.geodeUnkey } : {}) },
         sockBridge: p.sock ?? null,
         sideIndex,
         modbuild,
@@ -734,7 +748,7 @@ async function boot(p) {
     try {
       mb = await W2.modbuild.lib();
       const kitBase = W2.modbuild.kitBase || mb.DEFAULT_KIT,
-        catalog = W2.modbuild.catalog || mb.DEFAULT_CATALOG;
+        catalog = W2.modbuild.catalog || (W2.gdProfile && mb.catalogFor ? mb.catalogFor(W2.gdProfile.gd) : mb.DEFAULT_CATALOG);
       (kitBase || catalog) && (builder = (o) => mb.sideModuleFor({ ...o, kitBase, catalog }));
     } catch (e) {
       log(`[mods] mod builder unavailable: ${(e && e.message) || e}`);
@@ -745,7 +759,7 @@ async function boot(p) {
         const { createModUpdater } = await import("./gd-modupdate.js");
         let ub = null;
         const kitBase = W2.modbuild.kitBase || mb.DEFAULT_KIT,
-          catalog = W2.modbuild.catalog || mb.DEFAULT_CATALOG;
+          catalog = W2.modbuild.catalog || (W2.gdProfile && mb.catalogFor ? mb.catalogFor(W2.gdProfile.gd) : mb.DEFAULT_CATALOG);
         ((updater = W2.modupdate =
           createModUpdater({
             fileOverlay,
@@ -767,6 +781,7 @@ async function boot(p) {
             enabled: p.modupdate !== "0",
             api: p.modupdateapi ?? null,
             test: p.modupdatetest ?? "",
+            ...(W2.gdProfile ? { profile: W2.gdProfile, replaceMisfits: W2.gdProfile.gd === "2.2081" || W2.geodeStoreSplit } : {}),
           })),
           await updater.beginBoot());
       } catch (e) {
@@ -795,7 +810,7 @@ async function boot(p) {
                         version: m2.version,
                         bytes: m2.bytes,
                         kitBase: W2.modbuild.kitBase || mb.DEFAULT_KIT,
-                        catalog: W2.modbuild.catalog || mb.DEFAULT_CATALOG,
+                        catalog: W2.modbuild.catalog || (W2.gdProfile && mb.catalogFor ? mb.catalogFor(W2.gdProfile.gd) : mb.DEFAULT_CATALOG),
                         workers: mb.defaultWorkers(),
                       },
                     ],
@@ -820,6 +835,7 @@ async function boot(p) {
       (await prepareUserMods({
         sideIndex: W2.sideIndex,
         fileOverlay,
+        overlayKey,
         log,
         builder,
         updater,

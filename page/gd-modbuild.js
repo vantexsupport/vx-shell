@@ -577,6 +577,8 @@ export const DEFAULT_KIT =
     "https://raw.githubusercontent.com/vantexsupport/gdweb-modkit/fa5346a2b3b36a183c14230318016e587f69b7b6/",
   DEFAULT_CATALOG =
     "https://raw.githubusercontent.com/vantexsupport/gdweb-modcat/fa683397ef569bca069fd9d442605e0b1bb65bc2/index.json",
+  CATALOG_91 = null,
+  catalogFor = (gd) => (gd === "2.2091" ? CATALOG_91 : DEFAULT_CATALOG),
   CFLAGS = [
     "--target=wasm32",
     "-O2",
