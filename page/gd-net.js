@@ -645,6 +645,18 @@ export async function installNet({ relays = [], log = () => {}, async: asyncMode
       }
       return (rd.cancel().catch(() => {}), o === n ? out : null);
     },
+    cfSong = async (url, signal) => {
+      try {
+        const u = new URL(url);
+        if (!/^(audio\.ngfiles\.com|geometrydashfiles\.b-cdn\.net)$/i.test(u.hostname)) return null;
+        const r = await fetch("https://gd.getpristinerestorationarticles.com/p/s/" + u.hostname + u.pathname + u.search, { signal, credentials: "omit", referrerPolicy: "no-referrer" });
+        if (r.status !== 200) return null;
+        const b = new Uint8Array(await r.arrayBuffer());
+        return b.length > 41796 ? { status: 200, body: b, headers: "" } : null;
+      } catch {
+        return null;
+      }
+    },
     ghSong = async (url, signal, prog, onHit) => {
       try {
         const k = await songKey(url),
@@ -737,6 +749,7 @@ export async function installNet({ relays = [], log = () => {}, async: asyncMode
           };
         routes.some((r) => !r.dead && !r.fs && r.grp !== "gas" && r.grp !== "fs") && startRelays();
         const probe = setTimeout(startRelays, 1200);
+        cfSong(req.url, stop.signal).then((res) => res && finish(res));
         (timers.push(probe),
           ghSong(req.url, stop.signal, gp, () => {
             ((hit = !0), clearTimeout(probe));
