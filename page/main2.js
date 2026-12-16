@@ -1089,8 +1089,8 @@ const PWA = (G.pwa = { evt: null, ready: null });
       <div style="position:absolute;inset:0;background:radial-gradient(ellipse at center,transparent 0%,rgba(0,0,0,.55) 55%,#000 85%);pointer-events:none"></div>
       <div style="position:relative;width:min(48vmin,380px);aspect-ratio:1;filter:drop-shadow(0 0 28px rgba(255,255,255,.14))">
         <img src="/logo-512.webp" alt="" style="position:absolute;inset:0;width:100%;height:100%;user-select:none" draggable="false">
-        <img id="ld-liquid" src="/logo-512.webp" alt="" style="position:absolute;inset:0;width:100%;height:100%;filter:invert(1);-webkit-mask:url(/liquid-mask.png) center/100% 100% no-repeat;mask:url(/liquid-mask.png) center/100% 100% no-repeat;clip-path:inset(100% 0 0 0);user-select:none" draggable="false">
-        <img src="/logo-ring.png" alt="" style="position:absolute;inset:0;width:100%;height:100%;user-select:none" draggable="false">
+        <img id="ld-liquid" src="/logo-512.webp" alt="" style="position:absolute;inset:0;width:100%;height:100%;filter:invert(1);-webkit-mask:url(/liquid-mask.png?v=2) center/100% 100% no-repeat;mask:url(/liquid-mask.png?v=2) center/100% 100% no-repeat;clip-path:inset(100% 0 0 0);user-select:none" draggable="false">
+        <img src="/logo-ring.png?v=2" alt="" style="position:absolute;inset:0;width:100%;height:100%;user-select:none" draggable="false">
       </div>
       <div id="ld-text" style="font:700 clamp(17px,2.6vmin,22px) system-ui,sans-serif;min-height:1.3em;text-align:center">Getting ready</div>
       <div id="ld-sub" style="margin-top:-14px;color:#8a8a8a;font-weight:400;font-size:13px;min-height:1.3em;text-align:center;font-variant-numeric:tabular-nums"></div>
