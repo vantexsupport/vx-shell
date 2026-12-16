@@ -881,11 +881,34 @@ export async function installNet({ relays = [], log = () => {}, async: asyncMode
               };
             launch();
           }),
+    syncTry = (req, k) => {
+      if (typeof XMLHttpRequest != "function" || typeof document != "undefined" || !/^https:\/\/(www\.)?boomlings\.com\/database\//i.test(req.url)) return null;
+      const r = order().find((x) => !x.dead && !x.fs && !isScript(x.base) && x.grp !== "gas" && x.grp !== "fs" && (x.ms || 9e9) < 400 && !x.denied?.size);
+      if (!r) return null;
+      const t0 = performance.now();
+      try {
+        const x = new XMLHttpRequest();
+        (x.open("POST", r.base + "/gdhttp?u=" + encodeURIComponent(req.url), !1),
+          (x.timeout = 450),
+          (x.responseType = "arraybuffer"),
+          x.setRequestHeader("X-GD-Method", req.method),
+          x.setRequestHeader("X-GD-Headers", JSON.stringify(req.headers)),
+          x.send(req.body ? req.body.slice() : null));
+        const st = Number(x.getResponseHeader("X-GD-Status") || 0);
+        if (x.status !== 200 || !st || st >= 500) return null;
+        r.ms = performance.now() - t0;
+        return accept(req, k, r, { status: st, body: new Uint8Array(x.response), headers: "" });
+      } catch {
+        return null;
+      }
+    },
     fetchAsync = async (req) => {
       if (isOwn(req)) return ownAsync(req);
       const k = keyFor(req),
         q = quick(req, k, () => refreshAsync(req, k));
-      return q || (await netReady, race(req, k));
+      if (q) return q;
+      const s = netSettled ? syncTry(req, k) : null;
+      return s || (await netReady, race(req, k));
     },
     pre = new Map(),
     preKey = (url, body) => url + " " + (body?.length ? b64(body) : "");
