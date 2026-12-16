@@ -4141,15 +4141,16 @@ export function createGeodeRuntime({
       }
     },
     installGetPrio = () => {
-      const m = u8();
-      if ([72, 137, 92, 36, 24, 87, 72, 131, 236, 48].some((b, i) => m[67585872 + i] !== b)) return;
+      const m = u8(),
+        va = [67585872, 67663616].find((a) => [72, 137, 92, 36, 24, 87, 72, 131, 236, 48, 72, 139, 5].every((b, i) => m[a + i] === b));
+      if (!va) return;
       const ofk =
         byName.get("libcocos2d.dll")?.exports[
           "?objectForKey@CCDictionary@cocos2d@@QEAAPEAVCCObject@2@AEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@Z"
         ];
       if (!ofk) return;
       let bad = 0;
-      replaceFn(67585872, (self, key) => {
+      replaceFn(va, (self, key) => {
         const d = dv(),
           obj = Number(callGuest(ofk, q32(d, Number(self) + 328), key) & 0xffffffffn);
         if (!obj) return 99n;
@@ -4231,15 +4232,19 @@ export function createGeodeRuntime({
     },
     installFlipReset = () => {
       const m = u8(),
-        sig = [72, 137, 92, 36, 32, 85, 86, 87, 65, 84, 65, 85];
-      if (!exp.callfn_at || sig.some((b, i) => m[69447744 + i] !== b)) return;
+        sig = [72, 137, 92, 36, 32, 85, 86, 87, 65, 84, 65, 85, 65, 86, 65, 87],
+        at = [
+          [69447744, 69512240],
+          [70537120, 70602880],
+        ].find(([a]) => sig.every((b, i) => m[a + i] === b));
+      if (!exp.callfn_at || !at) return;
       const key = Number(so.alloc(16));
       (dv().setInt32(key, 7, !0),
-        wrapFn(69447744, (args, orig) => {
+        wrapFn(at[0], (args, orig) => {
           const r = orig(args),
             lay = Number(args[0]) >>> 0;
           try {
-            (callGuest(69512240, lay + 1064, key), dv().setUint16(lay + 1056, 0, !0));
+            (callGuest(at[1], lay + 1064, key), dv().setUint16(lay + 1056, 0, !0));
           } catch {}
           return r;
         }));

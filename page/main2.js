@@ -97,6 +97,8 @@ const PWA = (G.pwa = { evt: null, ready: null });
               ? G.qual?.(d)
               : d.type === "win"
               ? G.win?.(d)
+              : d.type === "ldm"
+              ? G.ldmMsg?.(d)
               : d.type === "shot" && G.shots.push(d),
       d.id && waiters.has(d.id) && (waiters.get(d.id)(d), waiters.delete(d.id)));
   };
@@ -837,6 +839,38 @@ const PWA = (G.pwa = { evt: null, ready: null });
   try {
     fastGpu = localStorage.getItem("gdFastGpu") === "1";
   } catch {}
+  const ldmRead = () => {
+      const q = qs.get("ldm");
+      if (q === "auto" || q === "on" || q === "off") return q;
+      try {
+        return localStorage.getItem("gdLdm") || "auto";
+      } catch {
+        return "auto";
+      }
+    },
+    ldmOffList = () => {
+      try {
+        return (JSON.parse(localStorage.getItem("gdLdmOff") || "[]") || []).map(Number).filter((x) => x > 0);
+      } catch {
+        return [];
+      }
+    },
+    ldmSlow = () => {
+      const t = G.tierInfo?.tier;
+      return t === "low" || t === "medium" || /\bCrOS\b/.test(navigator.userAgent) || navigator.userAgentData?.platform === "Chrome OS";
+    },
+    ldmOn = (m = ldmRead()) => (m === "on" ? !0 : m === "off" ? !1 : ldmSlow()),
+    ldmLabel = () => {
+      const m = ldmRead();
+      return "Low detail by default: " + (m === "auto" ? `Auto (${ldmOn(m) ? "on" : "off"})` : m === "on" ? "On" : "Off");
+    };
+  G.ldmMsg = (d) => {
+    const s = new Set(ldmOffList());
+    d.off ? s.add(d.id) : s.delete(d.id);
+    try {
+      localStorage.setItem("gdLdmOff", JSON.stringify([...s].slice(-2000)));
+    } catch {}
+  };
   if ((qs.get("fastgpu") && (fastGpu = qs.get("fastgpu") === "1"), qs.get("ui") !== "0")) {
     const wrap = document.createElement("div");
     wrap.style.cssText = "position:fixed;left:8px;top:8px;z-index:7;font:13px system-ui,sans-serif";
@@ -948,6 +982,14 @@ const PWA = (G.pwa = { evt: null, ready: null });
           } catch {}
           G.saveThenReload();
         }),
+      (G.ldmBtn = btn(ldmLabel(), () => {
+        const order = ["auto", "on", "off"],
+          m = order[(order.indexOf(ldmRead()) + 1) % 3];
+        try {
+          localStorage.setItem("gdLdm", m);
+        } catch {}
+        ((G.ldmBtn.textContent = ldmLabel()), G.worker?.postMessage({ cmd: "ldm", on: ldmOn(m) }));
+      })),
       btn(cbOn ? "Chromebook debug: ON" : "Chromebook debug: OFF", () => {
         const u = new URL(location.href);
         u.searchParams.delete("cbdebug");
@@ -1382,6 +1424,11 @@ const PWA = (G.pwa = { evt: null, ready: null });
     qs.get("geode") && qs.get("geode") !== "0" && qs.get("geode") !== "1" && (params.geode = qs.get("geode")),
     fastOn && (params.fast = "1"),
     fastOn && fastGpu && (params.fastgpu = "1"),
+    qs.get("ldm") !== "none" &&
+      (G.tierInfo || autoTier(),
+      (params.ldm = ldmOn() ? "1" : "0"),
+      (params.ldmoff = ldmOffList().join(",")),
+      G.ldmBtn && (G.ldmBtn.textContent = ldmLabel())),
     window.__gdSite?.sidemods && geodeOn && (params.sidemods = window.__gdSite.sidemods),
     qs.get("sidemods") && (params.sidemods = qs.get("sidemods")));
   plainCfg &&
@@ -1389,7 +1436,7 @@ const PWA = (G.pwa = { evt: null, ready: null });
     (params.manifest = qs.get("manifest") ?? plainCfg.manifest ?? params.manifest),
     qs.get("addr") ? (params.addr = qs.get("addr")) : plainCfg.addr ? (params.addr = plainCfg.addr) : delete params.addr,
     (params.gdver = plainCfg.version));
-  G.gdver = params.gdver ?? window.__gdSite?.version ?? "2.2081";
+  ((params.gdver ??= window.__gdSite?.version ?? "2.2081"), (G.gdver = params.gdver));
   try {
     localStorage.getItem("gdModUpdate") === "0" && (params.modupdate = "0");
   } catch {}

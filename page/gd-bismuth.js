@@ -1,24 +1,6 @@
 const GD = 67108864,
   PAGE_DIR = 536870912,
   ID0 = 1073741824,
-  VA = {
-    setupHasCompleted: 3827408,
-    preUpdateVisibility: 2318848,
-    updateVisibility: 3863456,
-    resetLevel: 3903152,
-    loadFromCheckpoint: 3896896,
-    createCheckpoint: 3887040,
-    deactivateObject: 1641360,
-    activateObject: 1641184,
-    setVisible: 1674320,
-    colorForMode: 1712016,
-    groupOpacityMod: 1690800,
-    toggleFlipped: 2385872,
-    playerDeathUnk: 70990288,
-    noclipRet: 77864880,
-  },
-  CC_BATCH_DRAW = 582560,
-  CC_ATLAS_DRAW = 680784,
   OBJ = {
     id: 1036,
     classType: 1256,
@@ -84,7 +66,7 @@ const GD = 67108864,
     audioMax: 1068,
     pos: 76,
   },
-  PL = {
+  PL81 = {
     objects: 3512,
     anticheatSpike: 14216,
     endPortal: 12840,
@@ -119,6 +101,111 @@ const GD = 67108864,
     audioEffectsLayer: 12912,
     skipAudioStep: 14632,
   },
+  PL91 = {
+    objects: 3536,
+    anticheatSpike: 14560,
+    endPortal: 13088,
+    sections: 13976,
+    sectionSizes: 14144,
+    activeObjects: 13184,
+    activeEnd: 13192,
+    activeCount: 13208,
+    activeIndex: 13212,
+    cameraLastX: 1292,
+    batchNodes: 4360,
+    zoom: 424,
+    cameraWidth: 13148,
+    cameraHeight: 13152,
+    halfCameraWidth: 13160,
+    cameraUnzoomedX: 13156,
+    cameraLastY: 1296,
+    cameraRotX: 804,
+    rotPadX: 13048,
+    rotPadY: 13052,
+    secScalarX: 14240,
+    secScalarY: 14244,
+    flipProgress: 1052,
+    keyDict: 15464,
+    keyColors: 15472,
+    keyOpacities: 15496,
+    keyPulses: 15520,
+    nextColorKey: 15544,
+    player1: 3512,
+    player2: 3520,
+    objectLayer: 4296,
+    audioEffectsLayer: 13168,
+    skipAudioStep: 15064,
+  },
+  VERSIONS = {
+    "2.2081": {
+      VA: {
+        setupHasCompleted: 0x3a66d0,
+        preUpdateVisibility: 0x236200,
+        updateVisibility: 0x3af3a0,
+        resetLevel: 0x3b8eb0,
+        loadFromCheckpoint: 0x3b7640,
+        createCheckpoint: 0x3b4fc0,
+        deactivateObject: 0x190b90,
+        activateObject: 0x190ae0,
+        setVisible: 0x198c50,
+        colorForMode: 0x1a1f90,
+        groupOpacityMod: 0x19ccb0,
+        toggleFlipped: 0x2467d0,
+        destroyPlayer: 0x3b39d0,
+        update: 0x237850,
+      },
+      CC_BATCH_DRAW: 0x8e3a0,
+      CC_ATLAS_DRAW: 0xa6350,
+      CC_NOOP: 0x1fb0,
+      VT: { rotateAction: 0x620, textureRect: 0x4a0, realPos: 0x4a8 },
+      FMOD: 0x6c2e88,
+      PLAYER: { pos: [76, 1232, 2552, 2704], real: 952 },
+      PL: PL81,
+      SIG: [
+        [0x3a66d0, "488bc448895810488970185557415541"],
+        [0x3af3a0, "488bc448895810555657415441554156"],
+        [0x236200, "488bc4f30f1148105553565741544155"],
+        [0x3b8eb0, "488bc448895810488970185557415441"],
+        [0x3b7640, "4885d20f84ac08000048895c24084889"],
+        [0x3b4fc0, "48895c241048896c2418488974242057"],
+        [-0xa6350, "85d20f845601000048895c2408488974"],
+      ],
+    },
+    "2.2091": {
+      VA: {
+        setupHasCompleted: 0x504710,
+        preUpdateVisibility: 0x33f0f0,
+        updateVisibility: 0x50de00,
+        resetLevel: 0x518c00,
+        loadFromCheckpoint: 0x516820,
+        createCheckpoint: 0x5141a0,
+        deactivateObject: 0x28dd80,
+        activateObject: 0x28dcd0,
+        setVisible: 0x295d10,
+        colorForMode: 0x29ef40,
+        groupOpacityMod: 0x299d30,
+        toggleFlipped: 0x350b00,
+        destroyPlayer: 0x512390,
+        update: 0x3406d0,
+      },
+      CC_BATCH_DRAW: 0x915d0,
+      CC_ATLAS_DRAW: 0xa9e70,
+      CC_NOOP: 0x1f70,
+      VT: { rotateAction: 0x630, textureRect: 0x4b0, realPos: 0x4b8 },
+      FMOD: 0x90bf60,
+      PLAYER: { pos: [76, 1232, 2560, 2712], real: 952 },
+      PL: PL91,
+      SIG: [
+        [0x504710, "488bc448895810488970184889782055"],
+        [0x50de00, "488bc448895810555657415441554156"],
+        [0x33f0f0, "488bc448895808f30f11481055565741"],
+        [0x518c00, "488bc448895810488970185557415441"],
+        [0x516820, "4885d20f84a008000048895c24084889"],
+        [0x5141a0, "48895c241048896c2418565741544156"],
+        [-0xa9e70, "85d20f847901000048895c2408488974"],
+      ],
+    },
+  },
   VANILLA_TYPES = new Set([
     3, 4, 5, 6, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 23, 24, 26, 27, 28, 29, 32, 33, 34, 35, 36, 37, 38, 41,
     42, 43, 44, 46,
@@ -129,8 +216,16 @@ const GD = 67108864,
   ]),
   CLASSES = { NONE: 0, VANILLA: 1, GPU: 2 },
   SWEEP_SLICE = 4096;
-export function createBismuth({ log = () => {}, gl = null } = {}) {
+export function createBismuth({ log = () => {}, gl = null, gdver = "" } = {}) {
   const A_ = (x) => globalThis.__gdAddr?.get(x) ?? x;
+  let ver = null,
+    VA = null,
+    PL = null,
+    VT = null,
+    CC_BATCH_DRAW = 0,
+    CC_ATLAS_DRAW = 0,
+    NC_FROM = 0,
+    NC_TO = 0;
   let so = null,
     exp = null,
     hpBase = 0,
@@ -239,14 +334,12 @@ export function createBismuth({ log = () => {}, gl = null } = {}) {
       const prev = sh.__jscall;
       sh.__jscall = (id, a, b, c, d, f0, f1, f2) => {
         const n = Number(id);
-        if (n >= 1073741824) {
-          const f = fns[n - 1073741824];
-          return f ? (f(a, b, c, d, f0, f1, f2) ?? 0n) : 0n;
-        }
+        const f = n >= 1073741824 ? fns[n - 1073741824] : null;
+        if (f) return f(a, b, c, d, f0, f1, f2) ?? 0n;
         return prev ? prev(id, a, b, c, d, f0, f1, f2) : 0n;
       };
     },
-    st = { on: !1, pl: 0, frame: 0, hooks: 0, err: null, census: null, wantCensus: !1, ownOn: !0 },
+    st = { on: !1, ver: null, pl: 0, frame: 0, hooks: 0, err: null, census: null, wantCensus: !1, ownOn: !0 },
     evt = { preVis: 0, batchDraws: 0, atlasDraws: 0, resets: 0, checkpoints: 0, loads: 0 };
   let glInfo = null;
   const draw = {
@@ -325,8 +418,8 @@ export function createBismuth({ log = () => {}, gl = null } = {}) {
         for (const o of bake.gpuList)
           !o ||
             R8(o + OBJ.active) !== 0 ||
-            (call(67108864 + VA.activateObject, o),
-            R8(o + OBJ.active) === 0 && R8(o + OBJ.visible) === 0 && call(67108864 + VA.setVisible, o, 1),
+            (call(GD + VA.activateObject, o),
+            R8(o + OBJ.active) === 0 && R8(o + OBJ.visible) === 0 && call(GD + VA.setVisible, o, 1),
             n++);
         log(`[bismuth] failover: reactivated ${n} owned objects, vanilla rendering only`);
       } catch (e) {
@@ -402,7 +495,7 @@ export function createBismuth({ log = () => {}, gl = null } = {}) {
           if (dyn.exitDyn[ch]) return CLASSES.VANILLA;
         } else if (dyn.enterDyn[ch] || dyn.exitDyn[ch]) return CLASSES.VANILLA;
       }
-      return pl && vcallB(o, 1568) ? CLASSES.VANILLA : CLASSES.GPU;
+      return pl && vcallB(o, VT.rotateAction) ? CLASSES.VANILLA : CLASSES.GPU;
     },
     bakeLevel = (pl) => {
       const t0 = performance.now();
@@ -538,7 +631,7 @@ export function createBismuth({ log = () => {}, gl = null } = {}) {
       let rx = 0,
         ry = 0;
       try {
-        const fn = P(P(o) + 1192),
+        const fn = P(P(o) + VT.realPos),
           r = Number(call(fn, o));
         r > 65536 && r < exp.m.buffer.byteLength
           ? ((rx = RF32(r)), (ry = RF32(r + 4)))
@@ -555,7 +648,7 @@ export function createBismuth({ log = () => {}, gl = null } = {}) {
           (caps.aMax[i] = RF32(o + OBJ.audioMax)),
           (caps.s0[i] = caps.audCustom[i] ? caps.aMin[i] + (caps.aMax[i] - caps.aMin[i]) * (ls0 - 0.1) : ls0)));
       try {
-        const fn = P(P(o) + 1184),
+        const fn = P(P(o) + VT.textureRect),
           r = Number(call(fn, o));
         fn &&
           r > 65536 &&
@@ -696,8 +789,8 @@ export function createBismuth({ log = () => {}, gl = null } = {}) {
         !o ||
           !caps.own[i] ||
           (R8(o + OBJ.active) && act++,
-          call(67108864 + VA.deactivateObject, o, 1),
-          R8(o + OBJ.active) === 0 && R8(o + OBJ.visible) !== 0 && (call(67108864 + VA.setVisible, o, 0), visFix++));
+          call(GD + VA.deactivateObject, o, 1),
+          R8(o + OBJ.active) === 0 && R8(o + OBJ.visible) !== 0 && (call(GD + VA.setVisible, o, 0), visFix++));
       }
       const deactMs = +(performance.now() - d0).toFixed(1);
       ((bake.caps = caps),
@@ -742,8 +835,8 @@ export function createBismuth({ log = () => {}, gl = null } = {}) {
             (bake.gpuSet.add(o),
             caps.ownCount++,
             got++,
-            call(67108864 + VA.deactivateObject, o, 1),
-            R8(o + OBJ.active) === 0 && R8(o + OBJ.visible) !== 0 && call(67108864 + VA.setVisible, o, 0)));
+            call(GD + VA.deactivateObject, o, 1),
+            R8(o + OBJ.active) === 0 && R8(o + OBJ.visible) !== 0 && call(GD + VA.setVisible, o, 0)));
       }
       return (
         got &&
@@ -1009,7 +1102,7 @@ export function createBismuth({ log = () => {}, gl = null } = {}) {
         if (!o || R8(o + OBJ.active) === 0) continue;
         const node = P(o + OBJ.batchNode),
           slot = RI32(o + OBJ.atlasIndex);
-        if ((call(67108864 + VA.deactivateObject, o, 1), node && slot >= 0)) {
+        if ((call(GD + VA.deactivateObject, o, 1), node && slot >= 0)) {
           const atlas = P(node + 328),
             qp = atlas ? P(atlas + 96) : 0;
           qp && (u8.fill(0, qp + 96 * slot, qp + 96 * slot + 96), (u8[atlas + 72] = 1));
@@ -1020,8 +1113,8 @@ export function createBismuth({ log = () => {}, gl = null } = {}) {
     },
     layerScaleNow = (pl) => {
       try {
-        if (RI32(pl + PL.skipAudioStep)) {
-          const g = P(74198664);
+        if (R8(pl + PL.skipAudioStep)) {
+          const g = P(GD + ver.FMOD);
           if (g) return RF32(g + 528);
         }
         const ael = P(pl + PL.audioEffectsLayer);
@@ -1220,7 +1313,7 @@ void main() {
         b = 255,
         f = 1;
       try {
-        const p = Number(call(67108864 + VA.colorForMode, o, caps.ch[i], 1));
+        const p = Number(call(GD + VA.colorForMode, o, caps.ch[i], 1));
         p > 65536 && p < exp.m.buffer.byteLength && ((r = R8(p)), (g = R8(p + 1)), (b = R8(p + 2)));
       } catch {}
       const as = caps.as[i];
@@ -1828,9 +1921,56 @@ void main() {
         },
       };
     },
+    sigScore = (v) => {
+      let n = 0,
+        cc = !1;
+      for (const [rva, hex] of v.SIG) {
+        const at = rva < 0 ? CC - rva : GD + rva;
+        let ok = at + hex.length / 2 <= u8.length;
+        for (let i = 0; ok && i < hex.length / 2; i++) ok = u8[at + i] === parseInt(hex.substr(i * 2, 2), 16);
+        ok && (rva < 0 ? (cc = !0) : n++);
+      }
+      return [n, cc];
+    },
+    pickVersion = () => {
+      const scores = Object.entries(VERSIONS).map(([k, v]) => [k, ...sigScore(v)]),
+        best = scores.reduce((a, b) => (b[1] > a[1] ? b : a), ["", 0, !1]),
+        tag = scores.map(([k, n, cc]) => k + " " + n + "/" + (VERSIONS[k].SIG.length - 1) + (cc ? "+cc" : "")).join(", ");
+      if (best[1] >= 4 && scores.filter(([, n]) => n === best[1]).length === 1)
+        return best[2] ? [best[0], "code " + tag] : [null, `cocos code not found at 0x${CC.toString(16)} (${tag})`];
+      let blank = !0;
+      for (let i = 0; blank && i < 64; i++) blank = u8[GD + 4096 + i] === 0;
+      const hint = VERSIONS[gdver] ? gdver : globalThis.__gdAddr?.size ? "2.2081" : "";
+      return blank && hint ? [hint, "hint (code not mapped)"] : [null, "unknown game code (" + tag + ")"];
+    },
     install = () => {
       if (((hpBase = exp.c_hp()), (CC = A_(80347136)), mem(), !exp.callfn_at || !hpBase)) {
         log("[bismuth] runtime lacks hook support, staying off");
+        return;
+      }
+      const [vk, why] = pickVersion();
+      if (!vk) {
+        log(`[bismuth] no address table for this game build, staying off: ${why}`);
+        return;
+      }
+      ((st.ver = vk),
+        (ver = VERSIONS[vk]),
+        (VA = ver.VA),
+        (PL = ver.PL),
+        (VT = ver.VT),
+        (CC_BATCH_DRAW = ver.CC_BATCH_DRAW),
+        (CC_ATLAS_DRAW = ver.CC_ATLAS_DRAW),
+        (NC_FROM = GD + VA.destroyPlayer),
+        (NC_TO = CC + ver.CC_NOOP),
+        log(`[bismuth] game ${vk} (${why})`));
+      const miss = [
+        ["setupHasCompleted", GD + VA.setupHasCompleted],
+        ["preUpdateVisibility", GD + VA.preUpdateVisibility],
+        ["updateVisibility", GD + VA.updateVisibility],
+        ["drawNumberOfQuads", CC + CC_ATLAS_DRAW],
+      ].filter(([, va]) => !slotOf(va));
+      if (miss.length) {
+        ((ver = null), (st.ver = null), log(`[bismuth] cannot hook ${miss.map(([n]) => n).join(", ")}, staying off`));
         return;
       }
       (gl &&
@@ -1844,7 +1984,7 @@ void main() {
         hookMvp());
       let hooks = 0;
       (wrap(
-        67108864 + VA.setupHasCompleted,
+        GD + VA.setupHasCompleted,
         (a, orig) => {
           const r = orig();
           try {
@@ -1860,7 +2000,7 @@ void main() {
         "PlayLayer::setupHasCompleted",
       ) && hooks++,
         wrap(
-          67108864 + VA.updateVisibility,
+          GD + VA.updateVisibility,
           (a, orig) => {
             const t0 = performance.now(),
               pl = Number(a[0]) >>> 0,
@@ -1881,7 +2021,7 @@ void main() {
           "PlayLayer::updateVisibility",
         ) && hooks++,
         wrap(
-          67108864 + VA.preUpdateVisibility,
+          GD + VA.preUpdateVisibility,
           (a, orig) => {
             const t0 = performance.now(),
               pl = Number(a[0]) >>> 0;
@@ -1909,9 +2049,10 @@ void main() {
                 if (frz.on) {
                   const pp = P(pl + PL.player1);
                   if (pp) {
-                    for (const o of [76, 1232, 2552, 2704])
+                    for (const o of ver.PLAYER.pos)
                       (dv.setFloat32(pp + o, frz.x, !0), frz.y !== null && dv.setFloat32(pp + o + 4, frz.y, !0));
-                    (dv.setFloat64(pp + 952, frz.x, !0), frz.y !== null && dv.setFloat64(pp + 960, frz.y, !0));
+                    (dv.setFloat64(pp + ver.PLAYER.real, frz.x, !0),
+                      frz.y !== null && dv.setFloat64(pp + ver.PLAYER.real + 8, frz.y, !0));
                   }
                   frz.camX !== null &&
                     (dv.setFloat32(pl + PL.cameraLastX, frz.camX, !0),
@@ -2028,7 +2169,7 @@ void main() {
           "CCTextureAtlas::drawNumberOfQuads",
         ) && hooks++,
         wrap(
-          67108864 + VA.resetLevel,
+          GD + VA.resetLevel,
           (a, orig) => {
             const r = orig();
             evt.resets++;
@@ -2042,7 +2183,7 @@ void main() {
           "PlayLayer::resetLevel",
         ) && hooks++,
         wrap(
-          67108864 + VA.loadFromCheckpoint,
+          GD + VA.loadFromCheckpoint,
           (a, orig) => {
             const r = orig();
             evt.loads++;
@@ -2056,7 +2197,7 @@ void main() {
           "PlayLayer::loadFromCheckpoint",
         ) && hooks++,
         wrap(
-          67108864 + VA.createCheckpoint,
+          GD + VA.createCheckpoint,
           (a, orig) => {
             const r = orig();
             return (evt.checkpoints++, r);
@@ -2066,8 +2207,6 @@ void main() {
         (st.hooks = hooks),
         log(`[bismuth] ${hooks} hooks ready (cocos at 0x${CC.toString(16)})`));
     },
-    NC_FROM = 70990288,
-    NC_TO = 77864880,
     noclip = (on) => {
       if ((mem(), on)) {
         if (st.noclipRec) return "already on";
@@ -2122,6 +2261,7 @@ void main() {
     }),
     stats = () => ({
       on: st.on && !st.err,
+      ver: st.ver,
       hooks: st.hooks,
       frames: st.frame,
       cam: st.pl ? [+RF32(st.pl + PL.cameraLastX).toFixed(1), +RF32(st.pl + PL.cameraLastY).toFixed(1)] : null,
@@ -2340,12 +2480,12 @@ void main() {
       if (rep) {
         const o = rep.obj,
           before = [R8(o + OBJ.groupColor), R8(o + OBJ.groupColor + 1), R8(o + OBJ.groupColor + 2)],
-          rax = call(67108864 + VA.colorForMode, o, rep.ch, 1),
+          rax = call(GD + VA.colorForMode, o, rep.ch, 1),
           p = Number(rax),
           after = [R8(o + OBJ.groupColor), R8(o + OBJ.groupColor + 1), R8(o + OBJ.groupColor + 2)],
           atPtr = p > 65536 && p < exp.m.buffer.byteLength ? [R8(p), R8(p + 1), R8(p + 2)] : null,
           as = P(o + OBJ.actionSprite),
-          gom = callF(67108864 + VA.groupOpacityMod, o);
+          gom = callF(GD + VA.groupOpacityMod, o);
         out.colorCalls = {
           rep: o,
           ch: rep.ch,
@@ -2361,7 +2501,7 @@ void main() {
       if (rep)
         try {
           const o = rep.obj,
-            fn = P(P(o) + 1184),
+            fn = P(P(o) + VT.textureRect),
             r = Number(call(fn, o));
           out.rectCall =
             fn && r > 65536 && r < exp.m.buffer.byteLength
@@ -2430,7 +2570,7 @@ void main() {
           gom: caps.opGroups[i]
             ? (() => {
                 try {
-                  return +callF(67108864 + VA.groupOpacityMod, o).f.toFixed(3);
+                  return +callF(GD + VA.groupOpacityMod, o).f.toFixed(3);
                 } catch {
                   return null;
                 }
@@ -2495,21 +2635,22 @@ void main() {
       if (op === "keys") return bake ? { keys: bake.keys, het: bake.hetKeys, demoted: bake.demoted } : "no bake";
       if (op === "quads") return quadsDump();
       if (op === "colors") return colorsDump();
+      if (!ver) return "bismuth is off (no address table for this game build)";
       if (op === "noclip_on") return noclip(!0);
       if (op === "noclip_off") return noclip(!1);
       if (op === "chk")
-        return st.pl ? (call(67108864 + VA.createCheckpoint, st.pl), "checkpoint " + evt.checkpoints) : "no layer";
+        return st.pl ? (call(GD + VA.createCheckpoint, st.pl), "checkpoint " + evt.checkpoints) : "no layer";
       if (op === "load") {
         if (!st.pl) return "no layer";
         const before = evt.loads;
-        return (call(67108864 + VA.loadFromCheckpoint, st.pl), "loadFromCheckpoint " + before + "->" + evt.loads);
+        return (call(GD + VA.loadFromCheckpoint, st.pl), "loadFromCheckpoint " + before + "->" + evt.loads);
       }
       if (op === "reset") {
         if (!st.pl) return "no layer";
         const before = evt.resets;
-        return (call(67108864 + VA.resetLevel, st.pl), "resetLevel " + before + "->" + evt.resets);
+        return (call(GD + VA.resetLevel, st.pl), "resetLevel " + before + "->" + evt.resets);
       }
-      if (op === "flip") return st.pl ? (call(67108864 + VA.toggleFlipped, st.pl, 1, 0), "toggleFlipped") : "no layer";
+      if (op === "flip") return st.pl ? (call(GD + VA.toggleFlipped, st.pl, 1, 0), "toggleFlipped") : "no layer";
       if (op.startsWith("zoom"))
         return (
           (zoomV = op.length > 5 ? +op.slice(5) : null),
@@ -2569,7 +2710,7 @@ void main() {
           const o = caps.o[i];
           let cf = null;
           try {
-            const p = Number(call(67108864 + VA.colorForMode, o, caps.ch[i], 1));
+            const p = Number(call(GD + VA.colorForMode, o, caps.ch[i], 1));
             p > 65536 && p < exp.m.buffer.byteLength && (cf = [R8(p), R8(p + 1), R8(p + 2)]);
           } catch {}
           const as = caps.as[i],
@@ -3140,7 +3281,7 @@ precision mediump float; out vec4 o; void main(){ o = vec4(1.0, 0.0, 0.0, 1.0); 
       if (op === "trace") {
         if (st.trace) return { trace: st.trace, updates: evt.updates ?? 0, vis: st.frame };
         const h = wrap(
-          69433424,
+          GD + VA.update,
           (a, orig) => ((evt.updates = (evt.updates ?? 0) + 1), orig()),
           "GJBaseGameLayer::update",
         );
@@ -3148,15 +3289,15 @@ precision mediump float; out vec4 o; void main(){ o = vec4(1.0, 0.0, 0.0, 1.0); 
           ? ((st.trace = h),
             {
               slots: {
-                update: slotOf(69433424),
-                updateVisibility: slotOf(67108864 + VA.updateVisibility),
-                setup: slotOf(67108864 + VA.setupHasCompleted),
-                preVis: slotOf(67108864 + VA.preUpdateVisibility),
+                update: slotOf(GD + VA.update),
+                updateVisibility: slotOf(GD + VA.updateVisibility),
+                setup: slotOf(GD + VA.setupHasCompleted),
+                preVis: slotOf(GD + VA.preUpdateVisibility),
                 batch: slotOf(CC + CC_BATCH_DRAW),
               },
               recs: {
-                updateVisibility: R32(getHP(slotOf(67108864 + VA.updateVisibility))),
-                setup: R32(getHP(slotOf(67108864 + VA.setupHasCompleted))),
+                updateVisibility: R32(getHP(slotOf(GD + VA.updateVisibility))),
+                setup: R32(getHP(slotOf(GD + VA.setupHasCompleted))),
                 batch: R32(getHP(slotOf(CC + CC_BATCH_DRAW))),
               },
             })

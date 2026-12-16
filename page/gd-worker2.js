@@ -949,6 +949,19 @@ async function boot(p) {
     } catch (eT) {
       log(`[tweaks] unavailable: ${(eT && eT.message) || eT}`);
     }
+  let ldmRt = null;
+  if (p.ldm === "1" || p.ldm === "0")
+    try {
+      const { createLdm } = await import("./gd-ldm.js");
+      ldmRt = W2.ldm = createLdm({
+        log,
+        on: p.ldm === "1",
+        off: String(p.ldmoff || "").split(",").filter(Boolean),
+        post: (m) => postMessage(m),
+      });
+    } catch (eL) {
+      log(`[ldm] unavailable: ${(eL && eL.message) || eL}`);
+    }
   let statRt = null;
   if (p.status !== "0" && (p.gdver === "2.2091" || p.gdver === "2.2081" || !p.gdver))
     try {
@@ -987,19 +1000,23 @@ async function boot(p) {
       (httpq?.pump(so), drainInput(n, so));
     },
     onImports:
-      impRt?.onImports || tweakRt || statRt
+      impRt?.onImports || tweakRt || ldmRt || statRt
         ? (sh, so) => {
-            (geodeRt?.onImports?.(sh, so), impRt?.onImports?.(sh, so), tweakRt?.onImports(sh, so), statRt?.onImports(sh, so));
+            (geodeRt?.onImports?.(sh, so),
+              impRt?.onImports?.(sh, so),
+              tweakRt?.onImports(sh, so),
+              ldmRt?.onImports(sh, so),
+              statRt?.onImports(sh, so));
           }
         : geodeRt?.onImports,
     preEntry:
-      impRt?.preEntry || tweakRt || statRt
+      impRt?.preEntry || tweakRt || ldmRt || statRt
         ? (a) => {
-            (impRt?.preEntry?.(a), geodeRt?.preEntry?.(a), tweakRt?.preEntry(a), statRt?.preEntry(a));
+            (impRt?.preEntry?.(a), geodeRt?.preEntry?.(a), tweakRt?.preEntry(a), ldmRt?.preEntry(a), statRt?.preEntry(a));
           }
         : geodeRt?.preEntry,
     onReady: (st) => {
-      ((STAT.phase = "entry"), (W2.fmod = st.fmod), impRt?.onReady?.(st), tweakRt?.onReady(st), statRt?.onReady(st));
+      ((STAT.phase = "entry"), (W2.fmod = st.fmod), impRt?.onReady?.(st), tweakRt?.onReady(st), ldmRt?.onReady(st), statRt?.onReady(st));
     },
     onFrame: (n, st) => {
       ((STAT.frames = n), (STAT.phase = "running"), n > 0 && bgOpen());
@@ -1109,7 +1126,8 @@ function trapStack(s) {
       ? (inputQ[inputQ.length - 1] = ev2)
       : inputQ.push(ev2),
       dg?.inq(ev2, ev2.ts));
-  } else if (d.cmd === "quality") {
+  } else if (d.cmd === "ldm") W2.ldm?.set(d.on);
+  else if (d.cmd === "quality") {
     if (d.w > 0 && d.h > 0 && canvas && (canvas.width !== d.w || canvas.height !== d.h)) {
       const fw = (globalThis.__gdFrameSize ?? [d.w])[0];
       ((canvas.width = d.w), (canvas.height = d.h), globalThis.__gdSetViewScale?.(d.w / fw), log(`[quality] render size ${d.w}x${d.h} (frame ${fw})`));
