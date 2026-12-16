@@ -61,7 +61,7 @@ const PWA = (G.pwa = { evt: null, ready: null });
   qs.get("nosw") !== "1" &&
     "serviceWorker" in navigator &&
     window.isSecureContext &&
-    navigator.serviceWorker.register("/sw.js", { scope: "/" }).catch(() => {}));
+    navigator.serviceWorker.register("/sw.js", { scope: "/", updateViaCache: "none" }).catch(() => {}));
 {
   const worker = new Worker(
     "/page/gd-worker2.js" +

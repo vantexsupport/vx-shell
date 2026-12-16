@@ -307,7 +307,9 @@ const openAdmin = async () => {
 const upd = { boot: null, want: null, tries: 0, go: !1 };
 const swV = async () => {
   try {
-    const t = await (await fetch("/sw.js?bv=" + Date.now(), { cache: "no-store" })).text();
+    let t = await (await fetch("/sw.js?bv=" + Date.now(), { cache: "no-store" })).text();
+    const imp = /importScripts\("(https:\/\/cdn\.jsdelivr\.net\/[^"]+)"\)/.exec(t);
+    if (imp && !/const V = /.test(t)) t = await (await fetch(imp[1], { cache: "no-store" })).text();
     return /const V = "([0-9a-f]{6,24})"/.exec(t)?.[1] || null;
   } catch {
     return null;
