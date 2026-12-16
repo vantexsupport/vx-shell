@@ -752,7 +752,7 @@ const PWA = (G.pwa = { evt: null, ready: null });
               : "Play with Geode mods; slower to load, uses more memory",
             "1",
           ),
-          ...(window.__gdSite?.geode91
+          ...(window.__gdSite?.geode91 && localStorage.getItem("g61Kill") !== "1"
             ? [
                 option(
                   "Geode 6.1 on 2.2091 (beta)",
@@ -777,6 +777,10 @@ const PWA = (G.pwa = { evt: null, ready: null });
         (skip = sessionStorage.getItem("gdGeodeSkipAsk") === "1"),
         sessionStorage.removeItem("gdGeodeSkipAsk"),
         (crashed = !!localStorage.getItem("gdGeodeBoot")));
+      if (f === "91" && (crashed || localStorage.getItem("g61Kill") === "1")) {
+        ((f = "1"), (crashed = !1), (skip = !0));
+        try { localStorage.setItem("gdGeode", "1"); localStorage.setItem("g61Failed", String(Date.now())); localStorage.removeItem("gdGeodeBoot"); } catch {}
+      }
     } catch {}
     ((geodeMode = f === null ? (/geode/i.test(location.hostname) ? "1" : "0") : f === "1" || f === "91" ? f : "0"),
       (geode91 = geodeMode === "91"),
@@ -1266,6 +1270,11 @@ const PWA = (G.pwa = { evt: null, ready: null });
       }
     });
     const done = setInterval(() => {
+      if (geode91 && doneAt && Date.now() - doneAt > 150000 && !(G.stat && G.stat.frames)) {
+        try { localStorage.setItem("gdGeode", "1"); localStorage.setItem("g61Failed", String(Date.now())); localStorage.removeItem("gdGeodeBoot"); } catch {}
+        location.reload();
+        return;
+      }
       const gs = self.__ghStat;
       if (!dErr && !lastPack && !packDone && !modText && Date.now() - dlT0 > 12000) {
         if (navigator.onLine === false) sub.textContent = "You're offline. Waiting for the connection to come back";
@@ -1292,6 +1301,11 @@ const PWA = (G.pwa = { evt: null, ready: null });
                 : (setStep("Starting the game engine"), (sub.textContent = "Getting everything ready")))),
           s.phase === "fatal" || s.phase === "trapped")
         ) {
+          if (!s.frames && geode91) {
+            try { localStorage.setItem("gdGeode", "1"); localStorage.setItem("g61Failed", String(Date.now())); localStorage.removeItem("gdGeodeBoot"); } catch {}
+            location.reload();
+            return;
+          }
           if (!s.frames) {
             if (/out of memory|could not allocate|allocation failed/i.test(String(s.error))) { memWait(); return; }
             dlFail("boot (" + s.phase + ")", String(s.error || "").slice(0, 120) || document.getElementById("hud")?.textContent.slice(0, 120) || "fatal");

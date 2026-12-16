@@ -46,6 +46,7 @@ const poll = async (once) => {
     (sample(t0, Date.now(), j.now), onBc(j.bc), preload(j.pre));
     try {
       typeof j.cfg?.gd91 == "boolean" && localStorage.setItem("gd91Kill", j.cfg.gd91 ? "0" : "1");
+      typeof j.cfg?.g61 == "boolean" && localStorage.setItem("g61Kill", j.cfg.g61 ? "0" : "1");
     } catch {}
     typeof j.cfg?.ver == "string" && updSee(j.cfg.ver);
   } catch {}
