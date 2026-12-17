@@ -78,12 +78,12 @@ const ago = (t) => {
   return s < 60 ? "just now" : s < 3600 ? Math.round(s / 60) + " min ago" : s < 86400 ? Math.round(s / 3600) + " h ago" : Math.round(s / 86400) + " days ago";
 };
 let busy = null, timer = 0, liveStatus = null;
-const backup = (force) =>
+const backup = (force, empty) =>
   (busy ??= (async () => {
     try {
       if (!S.code) return;
       const files = await saveFiles();
-      if (!files.length) return;
+      if (!files.length && !empty) return;
       const plain = pack(files), h = hex(await crypto.subtle.digest("SHA-256", plain));
       if (!force && h === S.hash) return;
       const r = await fetch(API + "?id=" + (await idOf(S.code)), { method: "POST", headers: { "Content-Type": "text/plain" }, body: await seal(S.code, plain) });
@@ -194,7 +194,8 @@ const choose = () => {
       if (r.status !== 404) return void (msg.textContent = r.status === 429 ? "Too many tries. Wait a few minutes." : "Couldn't reach the save server (" + r.status + ").");
       ((S.code = c), (S.hash = null), (S.last = null), (S.err = null), store(), refreshBtn());
       msg.textContent = "Saving your progress under the new code...";
-      await backup(!0);
+      for (let i = 0; i < 3 && !S.last; i++) (busy && (await busy), await backup(!0, !0));
+      if (!S.last) return void (msg.textContent = "Your code is set, but the first backup didn't go through yet. It will retry by itself.");
       (d.close(), showCode());
     } catch {
       msg.textContent = "Couldn't reach the save server. Check your connection.";
@@ -232,6 +233,7 @@ const restore = () => {
       if (!r.ok) return void (msg.textContent = r.status === 429 ? "Too many tries. Wait a few minutes." : "Couldn't reach the save server (" + r.status + ").");
       const t = +(r.headers.get("X-Save-Time") || 0);
       const files = unpack(await open(c, new Uint8Array(await r.arrayBuffer())));
+      if (!files.length) return void (msg.textContent = "That code doesn't have any progress saved yet. Play a little on the device that uses it first.");
       d.b.replaceChildren();
       const h = document.createElement("div");
       ((h.style.cssText = "font-size:18px;font-weight:600"), (h.textContent = "Replace your save?"));
