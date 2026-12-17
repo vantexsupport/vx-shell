@@ -18,7 +18,22 @@ const store = () => {
 };
 const newCode = () => Array.from(crypto.getRandomValues(new Uint8Array(10)), (b) => ABC[b & 31]).join("");
 const clean = (s) => String(s || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
-const pretty = (c) => c.slice(0, 4) + "-" + c.slice(4, 8) + "-" + c.slice(8);
+const GEN = /^[2-9A-HJ-NP-Z]{10}$/;
+const norm = (s) => {
+  const raw = String(s || "").trim(), t = clean(raw);
+  return /^[\sA-Za-z0-9-]+$/.test(raw) && GEN.test(t) ? t : raw.toLowerCase().replace(/\s+/g, " ");
+};
+const pretty = (c) => (GEN.test(c) ? c.slice(0, 4) + "-" + c.slice(4, 8) + "-" + c.slice(8) : c);
+const COMMON = new Set("password passwort pass qwerty qwertyuiop asdfgh asdfghjkl zxcvbnm abc abcd abcdef abcdefgh letmein iloveyou welcome admin login monkey dragon football baseball soccer minecraft roblox fortnite geometry geometrydash dash gd tabdash gdonline school student chromebook test testing hello savecode mycode code".split(" "));
+const weak = (c) => {
+  if (c.length < 8) return "Use at least 8 characters.";
+  if (c.length > 64) return "Keep it under 64 characters.";
+  const a = c.replace(/[^a-z0-9]/g, ""), letters = a.replace(/[0-9]/g, "");
+  if (new Set(a).size < 4) return "That's too easy to guess. Use more different characters.";
+  if (!letters) return "Add some letters, numbers alone are too easy to guess.";
+  if (COMMON.has(letters) || COMMON.has(a)) return "That's one of the first things people guess. Pick something more personal.";
+  return "";
+};
 const hex = (b) => Array.from(new Uint8Array(b), (x) => x.toString(16).padStart(2, "0")).join("");
 const idOf = async (code) => hex(await crypto.subtle.digest("SHA-256", te.encode("tdsave1|" + code))).slice(0, 40);
 const keys = new Map();
@@ -137,7 +152,7 @@ const downloadCurrent = async () => {
 const showCode = () => {
   const d = box("Your save code");
   const code = document.createElement("div");
-  ((code.style.cssText = "font:600 28px ui-monospace,Consolas,monospace;letter-spacing:2px;text-align:center;padding:10px;border:1px solid #444;border-radius:8px;user-select:all"), (code.textContent = pretty(S.code)));
+  ((code.style.cssText = `font:600 ${GEN.test(S.code) ? 28 : S.code.length > 18 ? 17 : 22}px ui-monospace,Consolas,monospace;letter-spacing:${GEN.test(S.code) ? 2 : 0.5}px;text-align:center;padding:10px;border:1px solid #444;border-radius:8px;user-select:all;overflow-wrap:anywhere`), (code.textContent = pretty(S.code)));
   const status = text("", "font-size:12px;color:#9c9c9c");
   const paint = () => (status.textContent = busy ? "Backing up now..." : S.last ? "Last backup: " + ago(S.last) + (S.err ? " (last try failed, retrying)" : "") : S.err ? "Backup failed, retrying soon." : "Backing up now...");
   ((liveStatus = paint), paint());
@@ -154,9 +169,48 @@ const showCode = () => {
     text("Keep it to yourself: anyone with this code can load your save.", "font-size:12px;color:#9c9c9c"),
     status,
     row(copy, btn("Download save file", !0, () => G().exportSave?.())),
+    row(btn("Choose my own code", !0, () => ((liveStatus = null), d.close(), choose()))),
     row(btn("Done", !1, () => ((liveStatus = null), d.close()))),
     row(btn("Turn off cloud save", !0, () => ((S.code = null), (S.hash = null), store(), refreshBtn(), d.close()))),
   );
+};
+const choose = () => {
+  const d = box("Choose your own save code");
+  const inp = document.createElement("input");
+  ((inp.placeholder = "Something only you know"), (inp.autocomplete = "off"), (inp.spellcheck = !1), (inp.maxLength = 64));
+  inp.style.cssText = "font:600 18px ui-monospace,Consolas,monospace;text-align:center;padding:10px;border-radius:6px;border:1px solid #555;background:#111;color:#fff;outline:none";
+  const msg = text("", "min-height:1.5em");
+  let working = !1;
+  const go = async () => {
+    if (working) return;
+    const c = norm(inp.value);
+    if (GEN.test(c) || c === S.code) return void (msg.textContent = c === S.code ? "That's already your code." : "That looks like an automatic code. Type your own words.");
+    const w = weak(c);
+    if (w) return void (msg.textContent = w);
+    ((working = !0), (msg.textContent = "Checking..."));
+    try {
+      const r = await fetch(API + "?id=" + (await idOf(c)) + "&list=1", { cache: "no-store" });
+      if (r.ok) return void (msg.textContent = "Someone already uses that code. Pick a different one.");
+      if (r.status !== 404) return void (msg.textContent = r.status === 429 ? "Too many tries. Wait a few minutes." : "Couldn't reach the save server (" + r.status + ").");
+      ((S.code = c), (S.hash = null), (S.last = null), (S.err = null), store(), refreshBtn());
+      msg.textContent = "Saving your progress under the new code...";
+      await backup(!0);
+      (d.close(), showCode());
+    } catch {
+      msg.textContent = "Couldn't reach the save server. Check your connection.";
+    } finally {
+      working = !1;
+    }
+  };
+  inp.addEventListener("keydown", (e) => e.key === "Enter" && go());
+  d.b.append(
+    text("Pick a code that's easy for you to remember, like a short sentence. At least 8 characters. Capital letters don't matter."),
+    inp,
+    text("Anyone who guesses it can load your save, so don't use your name or anything obvious. Your old code keeps the last backup made with it.", "font-size:12px;color:#9c9c9c"),
+    msg,
+    row(btn("Use this code", !1, go), btn("Cancel", !0, () => (d.close(), S.code && showCode()))),
+  );
+  setTimeout(() => inp.focus(), 50);
 };
 const enable = () => {
   if (!S.code) ((S.code = newCode()), (S.hash = null), (S.off = !1), store());
@@ -165,12 +219,12 @@ const enable = () => {
 const restore = () => {
   const d = box("Restore from a save code");
   const inp = document.createElement("input");
-  ((inp.placeholder = "XXXX-XXXX-XX"), (inp.autocomplete = "off"), (inp.spellcheck = !1));
-  inp.style.cssText = "font:600 20px ui-monospace,Consolas,monospace;letter-spacing:2px;text-align:center;padding:10px;border-radius:6px;border:1px solid #555;background:#111;color:#fff;outline:none";
+  ((inp.placeholder = "Your save code"), (inp.autocomplete = "off"), (inp.spellcheck = !1), (inp.maxLength = 64));
+  inp.style.cssText = "font:600 20px ui-monospace,Consolas,monospace;letter-spacing:1px;text-align:center;padding:10px;border-radius:6px;border:1px solid #555;background:#111;color:#fff;outline:none";
   const msg = text("");
   const go = async () => {
-    const c = clean(inp.value);
-    if (c.length !== 10) return void (msg.textContent = "Save codes have 10 letters and numbers.");
+    const c = norm(inp.value);
+    if (!GEN.test(c) && c.length < 8) return void (msg.textContent = "Type the whole code: 10 letters and numbers, or the code you chose (8 characters or more).");
     msg.textContent = "Looking for your save...";
     try {
       const r = await fetch(API + "?id=" + (await idOf(c)), { cache: "no-store" });
@@ -200,7 +254,7 @@ const restore = () => {
     }
   };
   inp.addEventListener("keydown", (e) => e.key === "Enter" && go());
-  d.b.append(text("Enter the code you got when you turned on cloud save."), inp, msg, row(btn("Restore", !1, go), btn("Cancel", !0, d.close)));
+  d.b.append(text("Enter the code you got when you turned on cloud save, or the one you chose yourself."), inp, msg, row(btn("Restore", !1, go), btn("Cancel", !0, d.close)));
   setTimeout(() => inp.focus(), 50);
 };
 const refreshBtn = () => window.__tdSaveBtn?.refresh?.();
