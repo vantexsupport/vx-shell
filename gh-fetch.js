@@ -145,8 +145,10 @@
     for (const j of live) {
       if (j.done || j.hedged || !j.jb || j.n > 2) continue;
       const r = j.at.has(rel) ? 1 : 0;
-      if (r && tn - j.rt < RW(j)) continue;
-      if (j.n > r && (j.jb.b > 0 || tn - j.jb.t < (j.at.has(vps) ? 4000 : 6000) || !(agg > 20000 || tn - okAt < 30000))) continue;
+      let dd = true;
+      for (const P of j.at) if (!(P.pd && P.bad >= 3)) dd = false;
+      if (r && !dd && tn - j.rt < RW(j)) continue;
+      if (j.n > r && (j.jb.b > 0 || (!dd && (tn - j.jb.t < (j.at.has(vps) ? 4000 : 6000) || !(agg > 20000 || tn - okAt < 30000))))) continue;
       const free = pools.filter((P) => P !== rel && has(P, j) && !j.at.has(P) && !j.tried.has(P) && P.bad < 3 && P.n < P.max).sort((a, b) => a.bad - b.bad || a.n / a.max - b.n / b.max)[0];
       if (!free) continue;
       j.early = true;
