@@ -83,6 +83,8 @@
   };
   if (typeof caches === "object" && caches) (async () => { try { const r = await (await caches.open("gh-net")).match(NETK); const st = r && (await r.json()); if (st && Date.now() - st.t < 12 * 3600e3 && st.rg) { vps.rg = true; vps.max = Math.min(vps.max, 4); } } catch {} })();
   const pools = [raw, rel, vps], jobs = [];
+  let okAt = 0;
+  const RW = (j) => Math.min(20000, Math.max(4000, 3000 + (2680 * Math.min(SL, j.e[3] - j.i * SL)) / Math.max(agg, 1000000)));
   const NS = (g.__ghStat ||= { raw: 0, rel: 0, vps: 0, cache: 0, fail: 0, fraw: 0, frel: 0, fvps: 0, err: "", act: 0 });
   const nbc = typeof BroadcastChannel === "function" ? new BroadcastChannel("gh-stat") : null;
   if (nbc && page) nbc.onmessage = (ev) => { const d = ev.data; if (d && d.k === "act") { NS.act = Math.max(NS.act, d.n); return; } if (d && d.k !== "err" && d.k in NS) { NS[d.k] += d.n; if (d.e) NS.err = d.e; } };
@@ -90,7 +92,7 @@
   const act = () => { const t = Date.now(); if (t - lastAct < 2000) return; lastAct = t; if (page || !nbc) NS.act = t; else try { nbc.postMessage({ k: "act", n: t }); } catch {} };
   const nst = (k, n, e) => { if (page || !nbc) { NS[k] += n; if (e) NS.err = e; } else try { nbc.postMessage({ k, n, e }); } catch {} };
   if (TR) g.__ghDbg = { pools: { raw, rel, vps }, F, SL, at };
-  const has = (P, j) => { if (!P.on && P.off && Date.now() - P.off > 30000) { P.on = true; P.bad = 0; P.off = 0; } return P.on && P.get && (P !== raw || j.e[6]); };
+  const has = (P, j) => { if (!P.on && P.off && Date.now() - P.off > 60000) { P.on = true; P.bad = 0; P.off = 0; } return P.on && P.get && (P !== raw || j.e[6]); };
   const live = new Set();
   let hz = 0;
   const later = (j) => {
@@ -103,6 +105,7 @@
   };
   const run = (j, free) => {
     free.n++;
+    if (free === rel) j.rt = Date.now();
     if (!j.n) { j.t0 = Date.now(); j.jb = { b: 0, t: Date.now() }; }
     j.n = (j.n || 0) + 1;
     (j.at ||= new Set()).add(free);
@@ -112,10 +115,10 @@
     const pn = free === raw ? "raw" : free === rel ? "rel" : "vps", pt0 = TR && performance.now();
     free.get(j.p, j.e, j.i, j.ac.signal, j.jb).then((b) => {
       if (b.length !== Math.min(SL, j.e[3] - j.i * SL)) throw new Error("short piece");
-      free.n--; free.bad = 0; free.ok = 1; j.at.delete(free); j.n--; act();
+      free.n--; free.bad = 0; free.ok = 1; okAt = Date.now(); j.at.delete(free); j.n--; act();
       if (j.done) { pump(); return; }
       j.done = true; live.delete(j); j.src = pn; j.pms = TR ? Math.round(performance.now() - pt0) : 0;
-      if (j.early) for (const P of j.at) { const ln = P === raw ? "raw" : P === rel ? "rel" : "vps"; nst("fail", 1, ln + " slow@" + (j.jb ? j.jb.b : 0)); nst("f" + ln, 1); P.bad++; if (P === vps) vps.max = Math.max(1, vps.max - 1); if (!P.ok && P.bad >= 2) { P.on = false; P.off = Date.now(); } }
+      if (j.early) for (const P of j.at) { const ln = P === raw ? "raw" : P === rel ? "rel" : "vps"; nst("fail", 1, ln + " slow@" + (j.jb ? j.jb.b : 0)); nst("f" + ln, 1); P.bad++; if (P === vps) vps.max = Math.max(1, vps.max - 1); if (P.bad >= (P.ok ? 3 : 2)) { P.on = false; P.off = Date.now(); } }
       try { j.ac.abort(); } catch {}
       j.res(b); pump();
     }).catch((err) => {
@@ -133,13 +136,21 @@
     let inflight = 0;
     for (const P of pools) inflight += P.n;
     const tn = Date.now();
-    for (const j of live) if (!j.done && j.jb && !j.at.has(rel) && tn - j.jb.t > 4000) inflight -= j.n;
     for (const j of live) {
-      if (j.done || j.hedged || j.early || !j.jb || j.at.has(rel) || j.n !== 1) continue;
-      if (j.jb.b > 0 || tn - j.jb.t < (j.at.has(vps) ? 4000 : 10000) || !(agg > 20000)) continue;
-      const free = pools.filter((P) => has(P, j) && !j.at.has(P) && !j.tried.has(P) && P.bad < 3 && P.n < P.max).sort((a, b) => a.n / a.max - b.n / b.max)[0];
+      if (j.done || !j.jb) continue;
+      const r = j.at.has(rel) ? 1 : 0;
+      if (r && tn - j.rt > RW(j)) inflight--;
+      if (j.n > r && tn - j.jb.t > 4000) inflight -= j.n - r;
+    }
+    for (const j of live) {
+      if (j.done || j.hedged || !j.jb || j.n > 2) continue;
+      const r = j.at.has(rel) ? 1 : 0;
+      if (r && tn - j.rt < RW(j)) continue;
+      if (j.n > r && (j.jb.b > 0 || tn - j.jb.t < (j.at.has(vps) ? 4000 : 6000) || !(agg > 20000 || tn - okAt < 30000))) continue;
+      const free = pools.filter((P) => P !== rel && has(P, j) && !j.at.has(P) && !j.tried.has(P) && P.bad < 3 && P.n < P.max).sort((a, b) => a.bad - b.bad || a.n / a.max - b.n / b.max)[0];
       if (!free) continue;
       j.early = true;
+      for (const P of j.at) if (P !== vps && !(j.sus ||= new Set()).has(P)) { j.sus.add(P); P.bad++; }
       if (TR) TR({ k: "earlyhedge", f: j.p, i: j.i, to: free === raw ? "raw" : free === rel ? "rel" : "vps", b: j.jb.b });
       run(j, free);
     }
@@ -151,7 +162,7 @@
         else j.rej(j.err || new Error("no route for " + j.p));
         continue;
       }
-      const ok = c.filter((P) => P.bad < 3), free = (ok.length ? ok : c).filter((P) => P.n < P.max).sort((a, b) => a.n / a.max - b.n / b.max)[0];
+      const ok = c.filter((P) => P.bad < 3), free = (ok.length ? ok : c).filter((P) => P.n < P.max).sort((a, b) => a.bad - b.bad || a.n / a.max - b.n / b.max)[0];
       if (!free) continue;
       jobs.splice(k--, 1);
       run(j, free);
