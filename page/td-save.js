@@ -260,28 +260,6 @@ const restore = () => {
   setTimeout(() => inp.focus(), 50);
 };
 const refreshBtn = () => window.__tdSaveBtn?.refresh?.();
-const offer = () => {
-  if (S.code || S.declined || document.querySelector(".td-save-dlg,#td-cloak-ask")) return;
-  const d = box("Back up your progress?");
-  d.b.append(
-    text("Get a save code that brings your progress back on any Chromebook, on tabdash or gdonline. Your save is locked with the code, so only someone who has it can open it."),
-    row(btn("Yes, back it up", !1, () => (d.close(), enable())), btn("No thanks", !0, () => ((S.declined = Date.now()), store(), d.close()))),
-  );
-};
-let played = 0, lastFrames = 0;
-setInterval(() => {
-  const st = G().stat;
-  if (!st || document.hidden) return;
-  st.frames > lastFrames && st.frames > 100 && (played += 5);
-  lastFrames = st.frames;
-  if (!S.code && !S.declined && played >= 480) {
-    let cloak = null;
-    try {
-      cloak = localStorage.getItem("tdCloak");
-    } catch {}
-    cloak !== null && offer();
-  }
-}, 5e3);
 S.code && setTimeout(() => backup(), 30e3);
 window.__tdSave = {
   state: () => ({ on: !!S.code, code: S.code ? pretty(S.code) : null, last: S.last || null, err: S.err || null }),
