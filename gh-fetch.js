@@ -92,7 +92,7 @@
   const act = () => { const t = Date.now(); if (t - lastAct < 2000) return; lastAct = t; if (page || !nbc) NS.act = t; else try { nbc.postMessage({ k: "act", n: t }); } catch {} };
   const nst = (k, n, e) => { if (page || !nbc) { NS[k] += n; if (e) NS.err = e; } else try { nbc.postMessage({ k, n, e }); } catch {} };
   if (TR) g.__ghDbg = { pools: { raw, rel, vps }, F, SL, at };
-  const has = (P, j) => { if (!P.on && P.off && Date.now() - P.off > 60000) { P.on = true; P.bad = 0; P.off = 0; } return P.on && P.get && (P !== raw || j.e[6]); };
+  const has = (P, j) => { if (!P.on && P.off && Date.now() - P.off > 60000) { P.on = true; P.bad = 0; P.off = 0; } if (P.pd && Date.now() - P.pd > 60000) { P.pd = 0; if (P.bad >= 3) P.bad = 0; } return P.on && P.get && (P !== raw || j.e[6]); };
   const live = new Set();
   let hz = 0;
   const later = (j) => {
@@ -162,7 +162,7 @@
         else j.rej(j.err || new Error("no route for " + j.p));
         continue;
       }
-      const ok = c.filter((P) => P.bad < 3), free = (ok.length ? ok : c).filter((P) => P.n < P.max).sort((a, b) => a.bad - b.bad || a.n / a.max - b.n / b.max)[0];
+      const ok = c.filter((P) => P.bad < 3), free = (ok.length ? ok : c).filter((P) => P.n < P.max).sort((a, b) => a.bad - b.bad || a.n / a.max - b.n / b.max || (a.pt || 9e9) - (b.pt || 9e9))[0];
       if (!free) continue;
       jobs.splice(k--, 1);
       run(j, free);
@@ -230,6 +230,35 @@
       bc.postMessage({ t: "ping" });
     }
   }
+  let pwait = null;
+  const PK = "https://gh-net.invalid/probe", pbc = typeof BroadcastChannel === "function" ? new BroadcastChannel("gh-probe") : null;
+  const probed = (r) => {
+    if (!r || Date.now() - r.t > 300000 || ![r.raw, r.rel, r.vps].some((x) => x >= 0)) return;
+    for (const [k, P] of [["raw", raw], ["rel", rel], ["vps", vps]]) {
+      if (r[k] === -1 && !P.ok) { P.bad = 3; P.pd = r.t; }
+      else if (r[k] >= 0) P.pt = r[k];
+    }
+    if (r.vps >= 0 && r.raw === -1 && r.rel === -1) vps.max = Math.max(vps.max, 6);
+    g.__ghProbe = r;
+    pump();
+  };
+  if (pbc) pbc.onmessage = (ev) => probed(ev.data);
+  if (page && of && !g.__ghNoProbe) setTimeout(async () => {
+    const s = Object.entries(F).filter(([, e]) => e[6] && count(e) === 1).sort((a, b) => a[1][3] - b[1][3])[0];
+    if (!s) return;
+    const [p, e] = s, r = { t: 0, raw: -2, rel: -2, vps: -2 }, t0 = performance.now();
+    const one = (k, P) => {
+      if (!P.on || !P.get) return null;
+      const ac = new AbortController(), tm = setTimeout(() => ac.abort(new Error("probe")), 2500);
+      return Promise.race([P.get(p, e, 0, ac.signal, { b: 0, t: 0 }), new Promise((_, rej) => setTimeout(() => rej(new Error("probe")), 2500))]).then(() => { r[k] = Math.round(performance.now() - t0); }, () => { r[k] = -1; }).finally(() => clearTimeout(tm));
+    };
+    await Promise.all([one("raw", raw), one("rel", rel), one("vps", vps)]);
+    r.t = Date.now();
+    probed(r);
+    try { pbc && pbc.postMessage(r); } catch {}
+    try { const c = await caches.open("gh-net"); await c.put(PK, new Response(JSON.stringify(r))); } catch {}
+  }, 0);
+  else if (!page && typeof caches === "object" && caches) pwait = (async () => { try { const x = await (await caches.open("gh-net")).match(PK); probed(x && (await x.json())); } catch {} })();
   let box = null;
   const store = () => (box ??= typeof caches === "object" && caches ? caches.open("gh-v1").catch(() => null) : Promise.resolve(null));
   const ck = (e, i) => new URL("/__gh/" + e[4] + "-" + i, g.location.href).href;
@@ -250,6 +279,7 @@
       const c = await store();
       if (c) try { const r = await c.match(ck(e, i)); if (r) { const b = new Uint8Array(await r.arrayBuffer()); if (b.length === want) { nst("cache", b.length); if (TR) TR({ k: "piece", f: p, i, src: "cache", b: b.length, ms: Math.round(performance.now() - pt0) }); return b; } } } catch {}
     }
+    if (pwait) { await pwait; pwait = null; }
     const job = { p, e, i, tried: new Set(), round: 0, err: null };
     const b = await new Promise((res, rej) => { job.res = res; job.rej = rej; jobs.push(job); pump(); });
     nst(job.src || "vps", b.length);
