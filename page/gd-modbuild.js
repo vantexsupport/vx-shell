@@ -1251,7 +1251,8 @@ async function compileProgram(kit, lifted, { workers, say, objCache = !1 }) {
     pool.close();
   }
 }
-const artKey = (sha, id) => `${sha}:${/megahack/i.test(String(id)) ? 2 : 1}`;
+const REDO = { "hiimjustin000.more_icons": 2 };
+const artKey = (sha, id) => `${sha}:${/megahack/i.test(String(id)) ? 2 : 1}${REDO[id] ? "r" + REDO[id] : ""}`;
 export async function buildSide(
   dllBytes,
   {
@@ -1498,7 +1499,7 @@ async function serverSide(dll, dllSha256, { id, version, say }) {
   }
   if (st?.state !== "done" || st.entry?.mbVersion !== MB_VERSION || st.entry?.dllSha256 !== dllSha256) return null;
   say("downloading the server-built module");
-  const [meta, gz] = await Promise.all([hit(`b/${dllSha256}/mod.json${q}`, "json"), hit(`b/${dllSha256}/mod.wasm.gz${q}`)]);
+  const [meta, gz] = await Promise.all([hit(`b/${dllSha256}/mod.json${q}`, "json"), hit(`b/${dllSha256}/mod.wasm.gz${q || (REDO[id] ? "?r=" + REDO[id] : "")}`)]);
   if (!meta || !gz) return null;
   const wasm = await gunzip(gz);
   if ((await sha256hex(wasm)) !== meta.sha256 || meta.dllSha256 !== dllSha256 || meta.mbVersion !== MB_VERSION)
@@ -1532,7 +1533,7 @@ export async function sideModuleFor({
   let art = null,
     source = "build";
   const cat2 = await loadCatalog(catalog),
-    ce = catalogFind(cat2, { id, version, dllSha256 });
+    ce = REDO[id] ? null : catalogFind(cat2, { id, version, dllSha256 });
   if (ce) {
     say("downloading the prebuilt module");
     try {
@@ -1619,7 +1620,7 @@ export async function readySide({
     dll = await geodeDll(bytes, id, kitBase);
   if (!dll) throw new Error(`${id}.dll is not in the archive`);
   const dllSha256 = await sha256hex(dll),
-    ce = catalogFind(await loadCatalog(catalog), { id, version, dllSha256 });
+    ce = REDO[id] ? null : catalogFind(await loadCatalog(catalog), { id, version, dllSha256 });
   if (ce)
     try {
       return (await fetchCatalogArtifact(ce), { source: "catalog" });
