@@ -89,7 +89,7 @@ export function createDiscordPresence({ log = () => {}, onChange = () => {} } = 
       } catch {}
       onChange(!!tok);
     },
-    redirect = location.origin + "/discord.html",
+    redirect = new URL("../discord.html", import.meta.url).href,
     started = Date.now();
   let ws = null,
     hb = null,

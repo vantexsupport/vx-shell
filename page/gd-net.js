@@ -33,7 +33,7 @@ const DB = "gdweb-net",
     const id = ((req.body ? new TextDecoder().decode(req.body) : "").match(/(?:^|&)songID=(\d+)/) ?? [])[1],
       s = id && SONGS[id];
     if (!s) return null;
-    const url = encodeURIComponent(new URL("/songs/" + id + ".mp3", self.location.origin).href);
+    const url = encodeURIComponent(new URL("../songs/" + id + ".mp3", import.meta.url).href);
     return {
       status: 200,
       body: new TextEncoder().encode(
@@ -42,7 +42,7 @@ const DB = "gdweb-net",
       headers: "",
     };
   },
-  isOwn = (req) => req.url.startsWith(self.location.origin + "/songs/"),
+  isOwn = (req) => req.url.startsWith(new URL("../songs/", import.meta.url).href),
   ownSync = (req) => {
     try {
       const x = new XMLHttpRequest();
@@ -210,7 +210,7 @@ export async function installNet({ relays = [], log = () => {}, async: asyncMode
   const probing = (async () => {
       const first = routes.map(probe),
         lists = await Promise.all([
-          ask(new URL("/relays.json", self.location.origin).href),
+          ask(new URL("../relays.json", import.meta.url).href),
           main ? ask(main + "/relays") : [],
           ...scripts.map(ask),
         ]),

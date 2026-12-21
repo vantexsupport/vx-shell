@@ -491,8 +491,8 @@ export function mountPanel(A) {
     dlSpeed = async () => {
       const o = {},
         q = "?cb=" + Date.now();
-      ((o.firebase = speed(await timed("/page/gd-geode.js" + q))),
-        (o.firebase2 = speed(await timed("/page/main2.js" + q))));
+      ((o.firebase = speed(await timed(new URL("./gd-geode.js", import.meta.url).href + q))),
+        (o.firebase2 = speed(await timed(new URL("./main2.js", import.meta.url).href + q))));
       const D = self.__ghDbg;
       if (D) {
         const pick = Object.entries(D.F)
@@ -718,7 +718,7 @@ export function mountPanel(A) {
             await new Promise((r) => setTimeout(r, 1100)),
             (o.clockRatio = +((ctx.currentTime - t0) / ((performance.now() - w0) / 1e3)).toFixed(3)));
           try {
-            const r = await fetch("/songs/5642149.mp3", { cache: "no-store" });
+            const r = await fetch(new URL("../songs/5642149.mp3", import.meta.url).href, { cache: "no-store" });
             if (r.ok) {
               const b = await r.arrayBuffer(),
                 t = performance.now(),

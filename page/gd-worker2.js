@@ -1,4 +1,4 @@
-import "/gh-fetch.js";
+import "../gh-fetch.js";
 import "./env-init.js";
 import { bootGD } from "./gd-boot.js";
 import { installNet } from "./gd-net.js";
@@ -649,7 +649,7 @@ async function boot(p) {
     let sideIndex = null;
     if (p.sidemods)
       try {
-        const u = new URL(p.sidemods, self.location.href).href;
+        const u = new URL(String(p.sidemods).replace(/^\//, ""), new URL("../", self.location.href)).href;
         ((sideIndex = await (await fetch(u, { cache: "no-store" })).json()),
           (sideIndex.baseUrl = u.replace(/[^/]*$/, "")),
           log(`[worker] side modules: ${Object.keys(sideIndex.mods ?? {}).length} mod ids in ${p.sidemods}`));

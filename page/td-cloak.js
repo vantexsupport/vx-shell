@@ -1,7 +1,8 @@
 const KEY = "tdCloak";
+const BASE = new URL("../", import.meta.url).href;
 const LOOK = {
-  on: { title: "Home | Schoology", icon: "/cloak/schoology.ico", big: "/cloak/sc-192.png", touch: "/cloak/sc-180.png", manifest: "/manifest-sc.webmanifest" },
-  off: { title: "Tabdash", icon: "/favicon.ico", big: "/icon-192.png", touch: "/icon-180.png", manifest: "/manifest.webmanifest" },
+  on: { title: "Home | Schoology", icon: BASE + "cloak/schoology.ico", big: BASE + "cloak/sc-192.png", touch: BASE + "cloak/sc-180.png", manifest: BASE + "manifest-sc.webmanifest" },
+  off: { title: "Tabdash", icon: BASE + "favicon.ico", big: BASE + "icon-192.png", touch: BASE + "icon-180.png", manifest: BASE + "manifest.webmanifest" },
 };
 const read = () => {
   try {
@@ -65,7 +66,7 @@ const apply = (on) => {
       const d = shellTop.document,
         n = d.createElement("link"),
         l = d.querySelector('link[rel="icon"]');
-      ((d.title = c.title), (n.rel = "icon"), (n.href = location.origin + c.icon), l ? l.replaceWith(n) : d.head.append(n));
+      ((d.title = c.title), (n.rel = "icon"), (n.href = c.icon), l ? l.replaceWith(n) : d.head.append(n));
     } catch {}
 };
 const openShell = (src) => {
@@ -82,7 +83,7 @@ const openShell = (src) => {
         '<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title></title><link rel="icon"><style>html,body{margin:0;height:100%;background:#000;overflow:hidden}iframe{border:0;width:100vw;height:100vh;display:block}</style></head><body><iframe id="f" allow="cross-origin-isolated; fullscreen; autoplay; gamepad; clipboard-read; clipboard-write; screen-wake-lock" allowfullscreen></iframe></body></html>',
       ),
       d.close());
-    ((d.title = c.title), (d.querySelector("link").href = location.origin + c.icon), (w.__tdShell = 1));
+    ((d.title = c.title), (d.querySelector("link").href = c.icon), (w.__tdShell = 1));
     src && (d.getElementById("f").src = src);
   } catch {
     try {

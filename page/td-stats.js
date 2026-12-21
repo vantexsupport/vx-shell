@@ -9,7 +9,8 @@
     else { v = rid(); try { localStorage.setItem("td-vid", v); } catch {} }
     const s = rid();
     let t0 = performance.now();
-    const site = location.hostname.replace(/\.web\.app$|\.firebaseapp\.com$/, "").slice(0, 48);
+    const dir = location.pathname.replace(/[^/]*$/, ""),
+    site = (location.hostname.replace(/\.web\.app$|\.firebaseapp\.com$/, "") + (dir === "/" ? "" : dir.slice(0, -1))).slice(0, 48);
     const G = () => window.__gd || {};
     const mode = () => (G().geodeOn === true ? "geode" : G().geodeOn === false ? "plain" : undefined);
     const net = () => { const n = window.__ghStat; if (!n) return {}; const mb = (b) => Math.round(b / 1048576 * 10) / 10; return { mr: mb(n.raw), ml: mb(n.rel), mv: mb(n.vps), mc: mb(n.cache), pf: n.fail, fr: n.fraw | 0, fl: n.frel | 0, fv: n.fvps | 0, pe: n.err ? String(n.err).slice(0, 80) : undefined }; };

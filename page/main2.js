@@ -1,4 +1,4 @@
-import { serveWorkerAudio } from "/lifter/dist2/src/audio-backends.js";
+import { serveWorkerAudio } from "../lifter/dist2/src/audio-backends.js";
 import { padsToXInput, sameXInput } from "./gamepad-map.js";
 import { createDiscordPresence } from "./gd-discord.js";
 window.__tdGate && (await window.__tdGate);
@@ -61,10 +61,10 @@ const PWA = (G.pwa = { evt: null, ready: null });
   qs.get("nosw") !== "1" &&
     "serviceWorker" in navigator &&
     window.isSecureContext &&
-    navigator.serviceWorker.register("/sw.js", { scope: "/", updateViaCache: "none" }).catch(() => {}));
+    navigator.serviceWorker.register(new URL("../sw.js", import.meta.url).href, { scope: new URL("../", import.meta.url).pathname, updateViaCache: "none" }).catch(() => {}));
 {
   const worker = new Worker(
-    "/page/gd-worker2.js" +
+    new URL("./gd-worker2.js", import.meta.url).href +
       location.search +
       (cbOn && qs.get("cbdebug") !== "1" ? (location.search ? "&" : "?") + "cbdebug=1" : ""),
     { type: "module" },
@@ -1114,9 +1114,9 @@ const PWA = (G.pwa = { evt: null, ready: null });
       (ov.innerHTML = `<div id="ld-grid" style="position:absolute;inset:-60px;background-image:linear-gradient(rgba(255,255,255,.045) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.045) 1px,transparent 1px);background-size:56px 56px;pointer-events:none"></div>
       <div style="position:absolute;inset:0;background:radial-gradient(ellipse at center,transparent 0%,rgba(0,0,0,.55) 55%,#000 85%);pointer-events:none"></div>
       <div style="position:relative;width:min(48vmin,380px);aspect-ratio:1;filter:drop-shadow(0 0 28px rgba(255,255,255,.14))">
-        <img src="/logo-512.webp" alt="" style="position:absolute;inset:0;width:100%;height:100%;user-select:none" draggable="false">
-        <img id="ld-liquid" src="/logo-512.webp" alt="" style="position:absolute;inset:0;width:100%;height:100%;filter:invert(1);-webkit-mask:url(/liquid-mask.png?v=2) center/100% 100% no-repeat;mask:url(/liquid-mask.png?v=2) center/100% 100% no-repeat;clip-path:inset(100% 0 0 0);user-select:none" draggable="false">
-        <img src="/logo-ring.png?v=2" alt="" style="position:absolute;inset:0;width:100%;height:100%;user-select:none" draggable="false">
+        <img src="${new URL("../logo-512.webp", import.meta.url).href}" alt="" style="position:absolute;inset:0;width:100%;height:100%;user-select:none" draggable="false">
+        <img id="ld-liquid" src="${new URL("../logo-512.webp", import.meta.url).href}" alt="" style="position:absolute;inset:0;width:100%;height:100%;filter:invert(1);-webkit-mask:url(liquid-mask.png?v=2) center/100% 100% no-repeat;mask:url(liquid-mask.png?v=2) center/100% 100% no-repeat;clip-path:inset(100% 0 0 0);user-select:none" draggable="false">
+        <img src="${new URL("../logo-ring.png?v=2", import.meta.url).href}" alt="" style="position:absolute;inset:0;width:100%;height:100%;user-select:none" draggable="false">
       </div>
       <div id="ld-text" style="font:700 clamp(17px,2.6vmin,22px) system-ui,sans-serif;min-height:1.3em;text-align:center">Getting ready</div>
       <div id="ld-sub" style="margin-top:-14px;color:#8a8a8a;font-weight:400;font-size:13px;min-height:1.3em;text-align:center;font-variant-numeric:tabular-nums"></div>

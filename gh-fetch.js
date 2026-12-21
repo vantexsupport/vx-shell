@@ -10,7 +10,8 @@
   const of = typeof g.fetch === "function" ? g.fetch.bind(g) : null;
   const TR = (() => { try { return /[?&]cbdebug=1/.test(g.location.search) || (!!g.localStorage && g.localStorage.getItem("gdCbDebug") === "1"); } catch { return false; } })() ? (e) => { e.t = Date.now(); (g.__gdTr ||= []).push(e); } : null;
   const page = typeof document !== "undefined" && !!document.createElement;
-  const pathOf = (u) => { try { const x = new URL(u, g.location.href); return x.origin === g.location.origin ? decodeURIComponent(x.pathname) : null; } catch { return null; } };
+  const PB = g.location.pathname.replace(/(?:page\/[^/?#]+\.js|index\.html|safari\.html)?$/, "");
+  const pathOf = (u) => { try { const x = new URL(u, g.location.href); if (x.origin !== g.location.origin) return null; const p = decodeURIComponent(x.pathname); return PB !== "/" && p.startsWith(PB) ? "/" + p.slice(PB.length) : p; } catch { return null; } };
   const at = (p) => B + p.split("/").map(encodeURIComponent).join("/");
   const dec = Uint8Array.fromBase64 ? (b) => Uint8Array.fromBase64(b) : (b) => { const s = atob(b), u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return u; };
   const DS = typeof DecompressionStream === "function";
@@ -306,7 +307,7 @@
     return new Response((n === 1 ? new Blob([b0]).stream() : body).pipeThrough(new DecompressionStream("gzip")), { status: 200, headers });
   };
   const wasmFile = async (p, e) => {
-    const u = new URL(p + "?td=" + e[4], g.location.origin).href, t0 = TR && performance.now();
+    const u = new URL(PB.slice(0, -1) + p + "?td=" + e[4], g.location.origin).href, t0 = TR && performance.now();
     const c = await caches.open("td-wasm").catch(() => null);
     if (c) {
       const sw = typeof navigator === "object" && navigator.serviceWorker && navigator.serviceWorker.controller;

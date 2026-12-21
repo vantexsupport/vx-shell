@@ -988,11 +988,11 @@ export async function startMain(G, opts = {}) {
         });
       } catch {}
       try {
-        const gh = await fetch("/gh-fetch.js", { cache: "force-cache" }).then((r) => r.text()),
+        const gh = await fetch(new URL("../gh-fetch.js", import.meta.url).href, { cache: "force-cache" }).then((r) => r.text()),
           m = /raw\.githubusercontent\.com\/([^/"]+\/[^/"]+)\/([0-9a-f]{40})/.exec(gh),
           rl = /releases\/download\/([^/"]+)/.exec(gh),
           idx = await fetch(location.pathname, { method: "HEAD", cache: "no-store" }).catch(() => null),
-          mj = await fetch("/page/main2.js", { method: "HEAD", cache: "no-store" }).catch(() => null);
+          mj = await fetch(new URL("./main2.js", import.meta.url).href, { method: "HEAD", cache: "no-store" }).catch(() => null);
         ev("env", {
           sec: "build",
           gh: m && m[2].slice(0, 12),
@@ -1756,7 +1756,7 @@ export async function startMain(G, opts = {}) {
     }));
   const reach = async () => {
       const targets = [
-          ["fb", location.origin + "/robots.txt"],
+          ["fb", new URL("../robots.txt", import.meta.url).href],
           ["raw", "https://raw.githubusercontent.com/"],
           ["github", "https://github.com/"],
           ["ghobj", "https://objects.githubusercontent.com/"],
